@@ -1137,7 +1137,7 @@ function placeCard(p){
   if (p.hours){
     facts.push(`<div><dt>${isPark ? '이용' : '영업'}</dt><dd>${hoursTxt}${p.hours_note ? `<span class="hnote">${p.hours_note}</span>` : ''}</dd></div>`);
   } else if (!isPark){
-    facts.push(`<div><dt>영업</dt><dd class="na">매장 문의</dd></div>`);
+    facts.push(`<div><dt>${p.cat==='clinic'?'진료':(p.cat==='fit'?'운영':'영업')}</dt><dd class="na">${(p.cat==='clinic'||p.cat==='pharm')?'전화 문의':'매장 문의'}</dd></div>`);
   }
   if (p.tel) facts.push(`<div><dt>전화</dt><dd>${p.tel}</dd></div>`);
   const jibun = p.jibun && p.jibun !== '성연면' ? `<span class="jibun"> (${p.jibun.replace(/^충남 서산시 /, '')})</span>` : '';
