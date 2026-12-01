@@ -23,6 +23,10 @@
 <meta name="twitter:title" content="서산 생활정보 한 장 — 병의원·마트·놀이터부터 축제·공연까지">
 <meta name="twitter:description" content="서산 시내권 191곳 + 아이 나들이 45곳 + 축제·공연 33건 + 버스노선표. 2026년 12월 1일 기준 공식 자료로 확인해 정리했습니다.">
 <meta name="twitter:image" content="https://3733849-ctrl.github.io/seosancity/og.jpg">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f6b52'/%3E%3Cpath d='M32 14c-8 0-13 5.5-13 12.5C19 37 32 50 32 50s13-13 13-23.5C45 19.5 40 14 32 14Z' fill='%23fff' opacity='.92'/%3E%3Ccircle cx='32' cy='26' r='4.4' fill='%231f6b52'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -787,6 +791,52 @@ body.lock{overflow:hidden}
   .bm-map{height:38vh;min-height:200px}
   .bm-side{max-height:48vh}
 }
+
+/* ── 즐겨찾기 · 영업중 · 이번 주 픽 · 홈 화면에 추가 ────────────── */
+.fav{margin-left:auto;flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);
+  background:#fff;border-radius:9px;color:var(--muted2);font-size:15px;line-height:1;cursor:pointer;padding:0;
+  font-family:inherit;transition:background .15s,color .15s,border-color .15s}
+.fav[aria-pressed="true"]{background:var(--gold-s);border-color:var(--gold-l);color:#a97512}
+@media(hover:hover){.fav:hover{border-color:var(--gold-l);color:var(--gold)}}
+.fav:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.fav.sp{width:26px;height:26px;font-size:13px;margin:0 2px 0 auto}
+.badge.opennow{background:#e9f7ee;color:#1c7a45;box-shadow:inset 0 0 0 1px #c7e8d4}
+.badge.opennow em{font-style:normal;font-size:9px;margin-right:3px;vertical-align:1px}
+.picks{margin:16px 0 0}
+.picks-h{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:12.6px;font-weight:800;color:var(--green-d);letter-spacing:-.02em}
+.picks-h i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted2)}
+.picks-in{display:grid;gap:7px}
+@media(min-width:720px){.picks-in{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pick{display:flex;gap:9px;align-items:flex-start;padding:10px 11px;border:1px solid var(--line);border-radius:13px;
+  background:#fff;box-shadow:var(--sh1);text-decoration:none;color:inherit;min-width:0}
+@media(hover:hover){.pick:hover{border-color:var(--green-l);background:#fbfdfb}}
+.pick .pk-ico{flex:0 0 auto;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:var(--green-s);color:var(--green-d);font-size:12.5px}
+.pick .pk-tx{min-width:0}
+.pick b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:12.8px;font-weight:750;letter-spacing:-.025em;line-height:1.35;word-break:keep-all}
+.pick .pk-s{display:block;margin-top:2px;font-size:11.2px;color:var(--muted);letter-spacing:-.01em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.install{display:inline-flex;align-items:center;gap:6px;margin:0 0 9px;padding:7px 12px;border-radius:999px;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);font:inherit;font-size:12.2px;font-weight:700;
+  letter-spacing:-.02em;cursor:pointer;box-shadow:var(--sh1)}
+@media(hover:hover){.install:hover{border-color:var(--green-l);color:var(--green-d);background:#f7fbf8}}
+.imodal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;background:rgba(12,24,19,.5)}
+.imodal[hidden]{display:none}
+.im-card{width:100%;max-width:390px;max-height:86vh;overflow:auto;background:#fff;border-radius:18px;
+  padding:18px 18px 14px;box-shadow:var(--sh3)}
+.im-card h3{margin:0 0 4px;font-size:15.5px;font-weight:800;letter-spacing:-.03em}
+.im-card p{margin:0 0 12px;font-size:12.4px;color:var(--muted);line-height:1.55}
+.im-step{display:flex;gap:9px;margin:0 0 10px;font-size:12.8px;line-height:1.5;color:var(--ink2)}
+.im-step b{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--green-s);color:var(--green-d);
+  font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.im-tabs{display:flex;gap:6px;margin:0 0 12px}
+.im-tabs button{flex:1 1 0;padding:7px 6px;border:1px solid var(--line);border-radius:9px;background:#fff;
+  font:inherit;font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer}
+.im-tabs button[aria-selected="true"]{background:var(--green-s);border-color:var(--green-l);color:var(--green-d)}
+.im-close{width:100%;margin-top:4px;padding:10px;border:0;border-radius:11px;background:var(--green);color:#fff;
+  font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+@media(max-width:400px){.pick b{font-size:12.4px}.im-card{padding:16px 14px 12px}}
 </style>
 </head>
 <body>
@@ -847,6 +897,7 @@ body.lock{overflow:hidden}
 </div>
 
 <main class="wrap">
+  <section class="picks" id="weekly-picks" aria-label="이번 주 픽"></section>
   <div class="subs" id="subs" role="group" aria-label="세부 분류"></div>
   <div class="countbar">
     <p class="count" id="count"></p>
@@ -857,6 +908,7 @@ body.lock{overflow:hidden}
 
 <footer>
   <div class="wrap">
+    <button class="install" id="installBtn" type="button">📲 홈 화면에 추가</button>
     <span class="fl"><span class="fdot"></span>서산 시내권 생활정보 · 최종 업데이트 2026. 12. 01. · 네이버지도·카카오맵 교차확인</span>
     <span><a class="frep" href="https://docs.google.com/forms/d/e/1FAIpQLSf08DzWuei77Vv6THRoII-qvpmer-6SCgwhXgoTnW2fMtG35g/viewform?usp=pp_url&entry.1212165588=%5B%EC%84%9C%EC%82%B0%EC%8B%9C%EB%82%B4%5D" target="_blank" rel="noopener">정보 수정 제보</a> · 지도 링크는 카카오맵·네이버지도로 연결됩니다 · <a href="#top" id="totop">맨 위로</a></span>
     <p class="fnote">상단 할인정보 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다.</p>
@@ -1746,6 +1798,243 @@ document.getElementById('totop').addEventListener('click', e => {
   e.preventDefault(); window.scrollTo({ top:0, behavior:'smooth' });
 });
 
+
+/* ══ 즐겨찾기 · 지금 문 연 곳 · 이번 주 픽 · 홈 화면에 추가 ══════ */
+const FAV_KEY = 'seosancity_favs';
+let favs = new Set();
+try { const raw = localStorage.getItem(FAV_KEY); if (raw) favs = new Set(JSON.parse(raw)); } catch(e){}
+function isFav(id){ return favs.has(id); }
+function saveFavs(){ try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch(e){} }
+function toggleFav(id){ if (favs.has(id)) favs.delete(id); else favs.add(id); saveFavs(); }
+function favBtn(id, small, asSpan){
+  const on = isFav(id);
+  const safe = String(id).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const tag = asSpan ? 'span' : 'button';
+  const attrs = asSpan ? ' role="button" tabindex="0"' : ' type="button"';
+  return `<${tag} class="fav${small ? ' sp' : ''}"${attrs} data-fav="${safe}" aria-pressed="${on}"
+    aria-label="${on ? '즐겨찾기 해제' : '즐겨찾기 추가'}: ${safe}">${on ? '★' : '☆'}</${tag}>`;
+}
+function updateFavButtons(){
+  document.querySelectorAll('[data-fav]').forEach(b => {
+    const on = isFav(b.dataset.fav);
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? '★' : '☆';
+  });
+}
+
+/* ── 지금 문 연 곳: 한국시간 기준, 검증된 운영시간(hx)만 계산 ── */
+function kstNow(){
+  try {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false }).formatToParts(new Date());
+    const wd = { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 }, o = {};
+    p.forEach(x => { o[x.type] = x.value; });
+    let h = parseInt(o.hour, 10); if (h === 24) h = 0;
+    return { day: wd[o.weekday], mins: h * 60 + parseInt(o.minute, 10) };
+  } catch(e){ return null; }
+}
+function hxParse(hx){
+  if (!hx) return null;
+  if (hx === 'always') return 'always';
+  const out = [];
+  hx.split(';').forEach(part => {
+    const m = part.trim().match(/^([0-6](?:-[0-6])?)\s+(\d{2}):(\d{2})-(\d{2}):(\d{2})$/);
+    if (!m) return;
+    const a = m[1].split('-').map(Number), days = [];
+    if (a.length === 1) days.push(a[0]);
+    else { let i = a[0]; for (let k = 0; k < 7; k++){ days.push(i); if (i === a[1]) break; i = (i + 1) % 7; } }
+    out.push({ days, s: (+m[2]) * 60 + (+m[3]), e: (+m[4]) * 60 + (+m[5]) });
+  });
+  return out.length ? out : null;
+}
+function isOpenNow(p){
+  const rule = hxParse(p && p.hx);
+  if (!rule) return null;
+  if (rule === 'always') return true;
+  const now = kstNow(); if (!now) return null;
+  const prev = (now.day + 6) % 7;
+  for (let i = 0; i < rule.length; i++){
+    const r = rule[i];
+    if (r.e > r.s){
+      if (r.days.indexOf(now.day) > -1 && now.mins >= r.s && now.mins < r.e) return true;
+    } else {
+      if (r.days.indexOf(now.day) > -1 && now.mins >= r.s) return true;
+      if (r.days.indexOf(prev) > -1 && now.mins < r.e) return true;
+    }
+  }
+  return false;
+}
+function openCount(){ return ALL.filter(o => isOpenNow(o) === true).length; }
+
+/* ── 이번 주 픽 (데이터에서 자동 계산) ── */
+function parseYMD(s){
+  const m = (s || '').match(/(20\d\d)-(\d\d)-(\d\d)/);
+  return m ? new Date(+m[1], (+m[2]) - 1, +m[3]) : null;
+}
+function renderWeeklyPicks(){
+  const box = document.getElementById('weekly-picks');
+  if (!box) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const limit = new Date(today.getTime() + 10 * 864e5);
+  const up = EVENTS.map(e => ({ e, d: parseYMD(e.period) }))
+    .filter(x => x.d && x.d >= today && x.d <= limit)
+    .sort((a, b) => a.d - b.d);
+  const fest = up.filter(x => x.e.kind === 'festival')[0];
+  const perf = up.filter(x => x.e.kind !== 'festival')[0];
+  const picks = [];
+  if (fest) picks.push({ ico:'🎪', t: fest.e.name, s: fest.e.period + ' · ' + fest.e.region, u: fest.e.link });
+  if (perf) picks.push({ ico:'🎻', t: perf.e.name, s: perf.e.period + ' · ' + perf.e.region, u: perf.e.link });
+  let best = null;
+  DEALS.forEach(b => (b.events || []).forEach(v => {
+    if ((v.hp || 0) > 0 && (v.ht || 9) <= 2 && (!best || (v.hs || 0) > (best.v.hs || 0))) best = { b, v };
+  }));
+  if (best) picks.push({ ico:'🎁', t: best.v.t, s: best.b.name + ' · ' + (best.v.hk || '할인'), u: best.v.u });
+  if (picks.length < 2){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="picks-h">✨ 이번 주 픽 <i>' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일 기준 · 공식 안내 확인</i></div>'
+    + '<div class="picks-in">' + picks.slice(0, 3).map(p =>
+        '<a class="pick" href="' + p.u + '" target="_blank" rel="noopener">'
+        + '<span class="pk-ico" aria-hidden="true">' + p.ico + '</span>'
+        + '<span class="pk-tx"><b>' + p.t + '</b><span class="pk-s">' + p.s + '</span></span></a>').join('') + '</div>';
+}
+
+/* ── 홈 화면에 추가 (PWA) ── */
+let deferredPrompt = null;
+const IM_STEPS = {
+  android: ['크롬 오른쪽 위 ⋮ 메뉴를 엽니다.', '<b>홈 화면에 추가</b>(또는 앱 설치)를 누르고 <b>추가</b>를 선택합니다.'],
+  ios: ['사파리 하단의 <b>공유</b> 버튼을 누릅니다.', '목록에서 <b>홈 화면에 추가</b>를 선택하고 <b>추가</b>를 누릅니다.']
+};
+function imRender(os){
+  const body = document.getElementById('imosbody');
+  if (!body) return;
+  body.innerHTML = IM_STEPS[os].map((t, i) => '<div class="im-step"><b>' + (i + 1) + '</b><span>' + t + '</span></div>').join('');
+  document.querySelectorAll('#imtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.os === os)));
+}
+function imOpen(){
+  const m = document.getElementById('imodal'); if (!m) return;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  imRender(ios ? 'ios' : 'android');
+  m.hidden = false;
+  const c = document.getElementById('imclose'); if (c) c.focus();
+}
+function imClose(){ const m = document.getElementById('imodal'); if (m) m.hidden = true; }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
+
+/* ── 화면에 별·영업중 배지 붙이기 ── */
+const FAV_TIERS = ['clinic','mart','fitness','park','kids'];
+function decorateCards(){
+  document.querySelectorAll('#list article.card').forEach(card => {
+    const h = card.querySelector('.card-top h3');
+    if (!h) return;
+    const name = h.textContent.trim();
+    const top = card.querySelector('.card-top');
+    if (top && !top.querySelector('[data-fav]')) top.insertAdjacentHTML('beforeend', favBtn(name));
+    const p = ALL.filter(o => o.n === name)[0];
+    if (p && isOpenNow(p) === true && !card.querySelector('.badge.opennow')){
+      const html = '<span class="badge opennow"><em>●</em>지금 영업중</span>';
+      const b = card.querySelector('.badges');
+      if (b) b.insertAdjacentHTML('afterbegin', html);
+      else {
+        const f = card.querySelector('.facts');
+        if (f) f.insertAdjacentHTML('beforebegin', '<div class="badges">' + html + '</div>');
+      }
+    }
+  });
+  document.querySelectorAll('#list .xcard.acc .acc-h').forEach(hd => {
+    const t = hd.querySelector('.xh2');
+    if (!t || hd.querySelector('[data-fav]')) return;
+    const r = BUS_INTER.filter(x => x.name === t.textContent.trim())[0];
+    if (!r) return;
+    const tg = hd.querySelector('.tg');
+    const html = favBtn('bus:' + r.id, true, true);
+    if (tg) tg.insertAdjacentHTML('beforebegin', html); else hd.insertAdjacentHTML('beforeend', html);
+  });
+}
+
+/* ── 세부 필터에 ⭐·🟢 칩 추가 ── */
+function addFavChips(){
+  const box = document.getElementById('subs');
+  if (!box || !box.classList.contains('on')) return;
+  const row = box.querySelector('.subrow');
+  if (!row) return;
+  const mk = (id, label, n, on) => '<button type="button" data-sub="' + id + '" aria-pressed="' + on + '" aria-selected="' + on + '">'
+    + '<span class="lbl">' + label + '</span><span class="n">' + n + '</span></button>';
+  if (state.tier === 'bus'){
+    if (!row.querySelector('[data-sub="favbus"]'))
+      row.insertAdjacentHTML('beforeend', mk('favbus', '⭐ 즐겨찾는 노선', favs.size, state.sub === 'favbus'));
+    return;
+  }
+  if (FAV_TIERS.indexOf(state.tier) < 0) return;
+  if (!row.querySelector('[data-sub="fav"]'))
+    row.insertAdjacentHTML('afterbegin', mk('fav', '⭐ 즐겨찾기', favs.size, state.sub === 'fav'));
+  if (state.tier === 'clinic'){
+    const oc = openCount();
+    if (oc > 0 && !row.querySelector('[data-sub="opennow"]'))
+      row.insertAdjacentHTML('afterbegin', mk('opennow', '🟢 지금 문 연 곳', oc, state.sub === 'opennow'));
+  }
+}
+
+/* ── 기존 렌더러를 감싸서 기능 얹기 ── */
+const _inSub0 = inSub;
+inSub = function(o, tier, sub){
+  if (sub === 'fav') return isFav(o.n);
+  if (sub === 'opennow') return isOpenNow(o) === true;
+  return _inSub0(o, tier, sub);
+};
+const _renderSubs0 = renderSubs;
+renderSubs = function(){ _renderSubs0(); addFavChips(); };
+const _renderBus0 = renderBus;
+renderBus = function(){
+  if (state.sub === 'favbus'){
+    const list = BUS_INTER.filter(r => isFav('bus:' + r.id));
+    el.count.innerHTML = '<b>' + list.length + '</b>개 <span class="where">즐겨찾는 시외·고속 노선</span>';
+    el.list.innerHTML = list.length
+      ? list.map((r, i) => interCard(r, i)).join('')
+      : '<div class="empty"><p>즐겨찾는 노선이 없습니다. 노선 오른쪽 ☆를 눌러 담아 두면 다음에 바로 볼 수 있어요.</p></div>';
+    return;
+  }
+  _renderBus0();
+};
+const _render0 = render;
+render = function(){ _render0(); decorateCards(); };
+
+/* ── 이벤트 연결 ── */
+(function(){
+  const listEl = document.getElementById('list');
+  if (listEl) listEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-fav]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    toggleFav(b.dataset.fav);
+    updateFavButtons();
+    renderSubs();
+    if (state.sub === 'fav' || state.sub === 'favbus') render();
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') imClose();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('[data-fav]')){
+      e.preventDefault(); e.target.closest('[data-fav]').click();
+    }
+  });
+  const b = document.getElementById('installBtn');
+  if (b) b.addEventListener('click', async function(){
+    if (deferredPrompt){
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch(err){}
+      deferredPrompt = null;
+      return;
+    }
+    imOpen();
+  });
+  const m = document.getElementById('imodal');
+  if (m){
+    m.addEventListener('click', e => { if (e.target === m) imClose(); });
+    const c = document.getElementById('imclose'); if (c) c.addEventListener('click', imClose);
+    const t = document.getElementById('imtabs');
+    if (t) t.addEventListener('click', e => { const x = e.target.closest('button[data-os]'); if (x) imRender(x.dataset.os); });
+  }
+})();
+renderWeeklyPicks();
+updateFavButtons();
+
 renderAll();
 try{ statView(); }catch(e){}
 
@@ -1861,5 +2150,17 @@ bmList.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bm.hidden) bmClose(); });
 
 </script>
+<div class="imodal" id="imodal" role="dialog" aria-modal="true" aria-labelledby="imtitle" hidden>
+  <div class="im-card">
+    <h3 id="imtitle">홈 화면에 추가</h3>
+    <p>주소를 다시 치지 않고 홈 화면 아이콘으로 한 번에 열 수 있어요. 앱처럼 전체 화면으로 열립니다.</p>
+    <div class="im-tabs" id="imtabs" role="tablist" aria-label="기기 선택">
+      <button type="button" role="tab" data-os="android" aria-selected="true">안드로이드</button>
+      <button type="button" role="tab" data-os="ios" aria-selected="false">아이폰</button>
+    </div>
+    <div id="imosbody"></div>
+    <button class="im-close" type="button" id="imclose">닫기</button>
+  </div>
+</div>
 </body>
 </html>
