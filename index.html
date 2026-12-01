@@ -1083,7 +1083,7 @@ const TIERS = [
   { id:'park',    label:'🛝 놀이터·키즈',  sm:'🛝 놀이터·키즈', icon:'park', cat:'park',
     subs:[['근린공원·놀이터','근린공원·놀이터'],['키즈카페','키즈카페']] },
   { id:'kids',    label:'🚗 나들이',       sm:'🚗 나들이', icon:'kids', cat:'kids',
-    subs:[['1h','1시간 내'],['2h','1~2시간 내']] },
+    subs:[['1h','1시간 내'],['2h','1~2시간 내'],['indoor','복합몰·실내']] },
   { id:'events',  label:'🎉 축제·공연',    sm:'🎉 축제·공연',   icon:'ev', cat:'events', subs:[] },
   { id:'deal',    label:'🎁 할인·이벤트',  sm:'🎁 할인·이벤트', icon:'gift', cat:'deal',
     subs:[['live','🔥 이벤트 중'],['cvs','편의점'],['beauty','뷰티·생활'],
@@ -1223,7 +1223,7 @@ function inTier(o, tier){
 }
 function inSub(o, tier, sub){
   if (sub === 'all') return true;
-  if (tier === 'kids') { return o.band === sub; }
+  if (tier === 'kids') { if (sub === 'indoor') return !!o.indoor; return o.band === sub; }
   if (tier === 'park') { return sub === '키즈카페' ? o.g === 'park_kids' : o.g === 'park_play'; }
   if (tier === 'clinic' && sub === 'night') return !!o.night;
   if (tier === 'clinic' && sub === 'holiday') return !!o.holiday;
