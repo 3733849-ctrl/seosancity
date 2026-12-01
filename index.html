@@ -160,12 +160,13 @@ html.docked .toolbar{top:var(--dock-h,46px)}
 .searchbox.has-q .clear{display:flex}
 
 /* 1단 탭 */
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;padding:0}
-.tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:8px 10px 8px 9px;
-  border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);font:inherit;font-size:13.5px;font-weight:650;
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px;padding:0}
+.tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;padding:8px 7px;
+  border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink2);font:inherit;font-size:13.2px;font-weight:650;
   letter-spacing:-.02em;white-space:nowrap;cursor:pointer;box-shadow:0 1px 1px rgba(22,33,28,.03);
   transition:background .16s,border-color .16s,color .16s,transform .16s,box-shadow .16s}
 .tab .ic{width:16px;height:16px;flex:0 0 auto;opacity:.7}
+.tab .emo{flex:0 0 auto;font-size:14px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif}
 .tab .num{min-width:20px;text-align:center;font-size:11.5px;font-weight:650;color:var(--muted);background:#f1f3ee;border-radius:999px;padding:1px 6px}
 .tab .lg{display:inline}
 .tab .sm{display:none}
@@ -175,9 +176,10 @@ html.docked .toolbar{top:var(--dock-h,46px)}
 .tab[aria-selected="true"] .num{background:rgba(255,255,255,.22);color:#fff}
 .tab:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 @media(min-width:861px){
-  .tabs{gap:5px}
-  .tab{padding:8px 8px 8px 7px;font-size:13px;gap:4px}
+  .tabs{gap:4px}
+  .tab{padding:7px 7px 7px 6px;font-size:12.9px;gap:3px}
   .tab .ic{width:15px;height:15px}
+  .tab .emo{font-size:13px}
   .tab .num{min-width:18px;padding:1px 5px;font-size:11px}
 }
 
@@ -750,6 +752,18 @@ body.lock{overflow:hidden}
 .bm-stops .sno{font-size:10.4px;color:var(--muted2);font-variant-numeric:tabular-nums}
 .bm-kakao{flex:0 0 auto;text-decoration:none}
 .leaflet-container{font:inherit}
+
+@media(max-width:600px){
+  .xtab th,.xtab td{white-space:normal;overflow-wrap:anywhere}
+  .xtab.bt td,.xtab.bt th{padding:6px 4px;font-size:11.2px}
+  .xtab.bt th:nth-child(1),.xtab.bt td:nth-child(1){width:44px}
+  .xtab.bt th:nth-child(2),.xtab.bt td:nth-child(2){width:38px}
+  .xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:46px}
+  .rtbtn{padding:2px 4px;font-size:9.4px;letter-spacing:-.05em}
+  .bm-sheet{max-height:96vh}
+  .bm-map{height:38vh;min-height:200px}
+  .bm-side{max-height:48vh}
+}
 </style>
 </head>
 <body>
