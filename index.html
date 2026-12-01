@@ -1769,9 +1769,12 @@ const bmSub = document.getElementById('bmsub');
 const bmList = document.getElementById('bmtabs');
 const bmStops = document.getElementById('bmstops');
 const bmKakao = document.getElementById('bmkakao');
+/* 노선도 모달을 연 상태에서 뒤로가기 → 사이트를 나가지 않고 모달만 닫기 */
+let _bmHistClosing = false;
 function bmOpen(no){
   bm.hidden = false;
   document.body.classList.add('lock');
+  if (!(history.state && history.state.routeModal)) history.pushState({ routeModal: true }, '');
   bmTitle.textContent = no + '번 노선도';
   bmSub.textContent = '';
   bmStops.innerHTML = '<li><span class="sq"></span><span class="snm">정류장을 불러오는 중…</span><span class="sno"></span></li>';
@@ -1820,12 +1823,19 @@ function drawCourse(r, idx){
   _map.fitBounds(L.latLngBounds(pts).pad(0.15));
   setTimeout(() => { if (_map) _map.invalidateSize(); }, 120);
 }
-function bmClose(){
+function bmClose(fromHistory){
+  if (bm.hidden) return;
   bm.hidden = true;
   document.body.classList.remove('lock');
   if (_map){ _map.remove(); _map = null; _layer = null; }
   _cur = null;
+  if (fromHistory || _bmHistClosing) return;
+  if (history.state && history.state.routeModal){ _bmHistClosing = true; history.back(); }
 }
+window.addEventListener('popstate', () => {
+  _bmHistClosing = false;
+  if (!bm.hidden) bmClose(true);
+});
 document.addEventListener('click', e => {
   const open = e.target.closest('[data-route]');
   if (open){ bmOpen(open.dataset.route); return; }
