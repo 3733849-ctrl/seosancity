@@ -1314,7 +1314,7 @@ function placeCard(p){
     ? `<div class="medb">${p.badges.map(b => `<span class="mb ${b.k}">${b.t}${b.s ? `<i>${b.s}</i>` : ''}</span>`).join('')}</div>`
     : '';
   const specs = (p.specs || []).length
-    ? `<p class="specs"><b>${p.g === 'clinic' && p.sub === '보건지소' ? '진료' : '진료과목'}</b><span>${p.specs.join(' · ')}</span></p>`
+    ? `<p class="specs"><b>진료과목</b><span>${p.specs.join(' · ')}</span></p>`
     : '';
   const feats = (p.features || []).length
     ? `<p class="specs"><b>시설</b><span>${p.features.join(' · ')}</span></p>` : '';
