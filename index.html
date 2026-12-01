@@ -183,21 +183,27 @@ html.docked .toolbar{top:var(--dock-h,46px)}
   .tab .num{min-width:18px;padding:1px 5px;font-size:11px}
 }
 
-/* 2단 세부 필터 */
+/* 2단 세부 필터 — 전 탭 공통 칩 그리드 */
 .subs{display:none;margin:14px 0 0}
 .subs.on{display:block}
-.subrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.subrow + .subrow{margin-top:7px}
-.subrow .slab{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;margin-right:1px;font-size:11.5px;font-weight:650;color:var(--muted2);letter-spacing:.01em}
-.subrow .slab svg{width:12px;height:12px}
-.subrow button{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;
-  background:#fff;color:var(--ink2);font:inherit;font-size:12.5px;font-weight:650;letter-spacing:-.02em;cursor:pointer;
+.subrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 5px;align-items:stretch}
+.subrow + .subrow{margin-top:9px}
+.subrow .slab{grid-column:1/-1;display:block;margin:0 0 -1px;font-size:10.8px;font-weight:750;color:var(--muted2);letter-spacing:.02em;line-height:1.25}
+.subrow button{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;min-height:38px;
+  padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink2);
+  font:inherit;font-size:12.3px;font-weight:650;letter-spacing:-.035em;line-height:1.2;text-align:center;white-space:nowrap;cursor:pointer;
   transition:background .16s,border-color .16s,color .16s,box-shadow .16s}
-.subrow button .n{font-size:11px;color:var(--muted);font-weight:600}
+.subrow button .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.subrow button .n{flex:0 0 auto;font-size:11px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 @media(hover:hover){.subrow button:hover{border-color:#ccd5cd;background:#fcfcf9}}
 .subrow button[aria-selected="true"]{background:var(--green-s);border-color:var(--green-l);color:var(--green-d);box-shadow:0 1px 2px rgba(31,107,82,.08)}
 .subrow button[aria-selected="true"] .n{color:var(--green)}
 .subrow button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(min-width:481px){.subrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:861px){.subrow{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:7px 6px}}
+/* 이름이 긴 항목(버스노선 보기)은 한 줄 전체 사용 */
+.subrow.stack{grid-template-columns:minmax(0,1fr)}
+@media(min-width:861px){.subrow.stack{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 진료과목 · 시설 한 줄 */
 .specs{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin:9px 0 0;
@@ -682,11 +688,10 @@ footer .fnote{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.6;color:var(
   .tab .sm{display:inline}
   .tabs .tab:last-child:nth-child(3n+1){grid-column:1/-1}
   .subs{margin-top:11px}
-  .subrow{gap:5px}
-  .subrow .slab{display:none}
-  .subrow.haslab .slab{display:inline-flex}
-  .subrow button{padding:5px 9px;font-size:12px}
-  .subrow button .n{font-size:10.5px}
+  .subrow{gap:6px 5px}
+  .subrow button{min-height:37px;padding:7px 7px;font-size:12.1px}
+  .subrow button .n{font-size:10.6px}
+  .subrow.stack{grid-template-columns:minmax(0,1fr)}
   .cta{padding:17px 15px;border-radius:16px}
   .cta .report{width:100%;justify-content:center}
   .hero-cta .hero-note{flex:1 1 100%}
@@ -697,6 +702,11 @@ footer .fnote{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.6;color:var(
   .btn{min-width:72px;font-size:12px;gap:4px}
   .btn svg{width:13px;height:13px}
   .db-txt .db-sub{display:none}
+}
+@media(max-width:359px){
+  .subrow{gap:5px 4px}
+  .subrow button{padding:7px 5px;font-size:11.2px;letter-spacing:-.045em}
+  .subrow button .n{font-size:9.8px}
 }
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
@@ -1111,10 +1121,10 @@ function renderTabs(){
   }).join('');
 }
 
-function chipRow(label, items, act){
-  const head = label ? `<span class="slab">${svg('filter')}${label}</span>` : '';
-  return `<div class="subrow${label ? ' haslab' : ''}">${head}` + items.map(([id, text, n, sel]) =>
-    `<button type="button" data-${act}="${id}" aria-selected="${sel}" aria-pressed="${sel}">${text}<span class="n">${n}</span></button>`
+function chipRow(label, items, act, mod){
+  const head = label ? `<span class="slab">${label}</span>` : '';
+  return `<div class="subrow${mod ? ' ' + mod : ''}">${head}` + items.map(([id, text, n, sel]) =>
+    `<button type="button" data-${act}="${id}" aria-selected="${sel}" aria-pressed="${sel}"><span class="lbl">${text}</span><span class="n">${n}</span></button>`
   ).join('') + `</div>`;
 }
 
@@ -1123,14 +1133,14 @@ function renderSubs(){
   if (state.tier === 'deal'){
     el.subs.classList.add('on');
     const chips = (t.subs || []).filter(([id]) => id === 'all' || id === 'live' || dealSubCount(id) > 0);
-    el.subs.innerHTML = chipRow('업종', chips.map(([id, label]) =>
+    el.subs.innerHTML = chipRow(null, chips.map(([id, label]) =>
       [id, label, dealSubCount(id), state.sub === id]), 'sub');
     return;
   }
   if (state.tier === 'bus'){
     el.subs.classList.add('on');
-    el.subs.innerHTML = chipRow('보기', TIERS.find(x => x.id === 'bus').subs
-      .map(([id, label]) => [id, label, busCount(id), state.sub === id]), 'sub');
+    el.subs.innerHTML = chipRow(null, TIERS.find(x => x.id === 'bus').subs
+      .map(([id, label]) => [id, label, busCount(id), state.sub === id]), 'sub', 'stack');
     return;
   }
   if (state.tier === 'events'){
@@ -1147,7 +1157,7 @@ function renderSubs(){
   const on = list.length > 1;
   el.subs.classList.toggle('on', on);
   if (!on){ el.subs.innerHTML = ''; return; }
-  el.subs.innerHTML = chipRow('세부', list.map(([id, label]) => [id, label, subCount(state.tier, id), state.sub === id]), 'sub');
+  el.subs.innerHTML = chipRow(null, list.map(([id, label]) => [id, label, subCount(state.tier, id), state.sub === id]), 'sub');
 }
 
 const N = {
