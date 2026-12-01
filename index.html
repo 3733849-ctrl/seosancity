@@ -734,9 +734,14 @@ footer .fnote{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.6;color:var(
 .xtab.bt{table-layout:fixed}
 .xtab.bt th:nth-child(1),.xtab.bt td:nth-child(1){width:50px}
 .xtab.bt th:nth-child(2),.xtab.bt td:nth-child(2){width:44px}
-.xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:56px;text-align:center}
+.xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:136px;text-align:center}
+.rtmaps{display:inline-flex;align-items:center;justify-content:center;gap:3px;vertical-align:middle}
 .rtbtn{padding:3px 6px;border:1px solid var(--green-l);border-radius:7px;background:#fff;color:var(--green-d);
-  font-size:10.4px;font-weight:800;letter-spacing:-.03em;cursor:pointer;white-space:nowrap}
+  font-size:10.4px;font-weight:800;letter-spacing:-.03em;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
+.rtbtn.live{background:var(--gold-s);border-color:var(--gold-l);color:#7a5810}
+@media(hover:hover){
+  .rtbtn.live:hover{background:var(--gold);border-color:var(--gold);color:#fff}
+}
 .rtbtn:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .rtna{color:var(--muted2);font-size:11px}
 /* 노선도 모달 */
@@ -770,7 +775,9 @@ body.lock{overflow:hidden}
 .bm-stops .sq{font-size:10.4px;color:var(--muted2);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .bm-stops .snm{color:var(--ink);font-weight:650;overflow-wrap:anywhere}
 .bm-stops .sno{font-size:10.4px;color:var(--muted2);font-variant-numeric:tabular-nums}
-.bm-kakao{flex:0 0 auto;text-decoration:none}
+.bm-kakao,.bm-live{flex:0 0 auto;text-decoration:none}
+.btn.live{background:var(--gold-s);border-color:var(--gold-l);color:#7a5810}
+@media(hover:hover){.btn.live:hover{background:var(--gold);border-color:var(--gold);color:#fff}}
 .leaflet-container{font:inherit}
 .hero-deal .db-txt{flex-direction:column;align-items:flex-start;gap:2px}
 .hero-deal .db-txt b{font-size:14.6px;line-height:1.25}
@@ -783,8 +790,8 @@ body.lock{overflow:hidden}
   .xtab.bt td,.xtab.bt th{padding:6px 4px;font-size:11.2px}
   .xtab.bt th:nth-child(1),.xtab.bt td:nth-child(1){width:44px}
   .xtab.bt th:nth-child(2),.xtab.bt td:nth-child(2){width:38px}
-  .xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:46px}
-  .rtbtn{padding:2px 4px;font-size:9.4px;letter-spacing:-.05em}
+  .xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:102px}
+  .rtbtn{padding:2px 3px;font-size:9.2px;letter-spacing:-.06em}
   .bm-sheet{max-height:96vh}
   .bm-map{height:38vh;min-height:200px}
   .bm-side{max-height:48vh}
@@ -1001,6 +1008,7 @@ body.lock{overflow:hidden}
       <div class="bm-side">
         <div class="bm-tabs" id="bmtabs" role="tablist" aria-label="노선 방향"></div>
         <ol class="bm-stops" id="bmstops"></ol>
+        <a class="btn live bm-live" id="bmlive" href="#" target="_blank" rel="noopener">실시간 위치</a>
         <a class="btn solid bm-kakao" id="bmkakao" href="#" target="_blank" rel="noopener">카카오맵 노선 보기</a>
       </div>
     </div>
@@ -1632,11 +1640,19 @@ const BANDS = [['am','오전','12시 전'],['pm','오후','12시 ~ 18시'],['ev'
 const bandOf = t => { const h = parseInt(String(t).slice(0, 2), 10); return h < 12 ? 'am' : (h < 18 ? 'pm' : 'ev'); };
 const ROUTE_SET = new Set(ROUTE_NOS);
 const routeKey = no => String(no || '').replace(/[^0-9]/g, '');
+/* 카카오맵 버스: 서산 시내버스 실시간 위치(노선별 도착·차량 위치) */
+const kakaoBusUrl = no => 'https://map.kakao.com/?map_type=TYPE_MAP&mode=bus&urlLevel=10&urlX=366857&urlY=939705&q=' + encodeURIComponent('서산 ' + no + '번버스');
+function liveBtn(no, cls){
+  const k = routeKey(no);
+  if (!k) return '';
+  const tip = k + '번 버스 실시간 위치 — 카카오맵에서 지금 어디 있는지 확인';
+  return `<a class="${cls || 'rtbtn'} live" href="${kakaoBusUrl(k)}" target="_blank" rel="noopener" title="${tip}" aria-label="${tip}">실시간 위치</a>`;
+}
 
 function routeBtn(no){
   const k = routeKey(no);
   if (!k || !ROUTE_SET.has(k)) return '<span class="rtna">—</span>';
-  return `<button class="rtbtn" type="button" data-route="${k}" aria-label="${k}번 노선도 보기">노선도</button>`;
+  return `<span class="rtmaps"><button class="rtbtn" type="button" data-route="${k}" aria-label="${k}번 노선도 보기">노선도</button>${liveBtn(k)}</span>`;
 }
 function busBody(rows){
   return BANDS.map(([k, label, sub]) => {
@@ -1652,7 +1668,7 @@ function busBody(rows){
 function busTable(dir, dirCls, path, rows){
   return `<div class="xtbox">
     <p class="xthead"><span class="xdir ${dirCls}">${dir}</span><span class="xpath">${path}</span><span class="tcnt">${rows.length}편</span></p>
-    <table class="xtab bt"><thead><tr><th>출발</th><th>노선</th><th>경유</th><th>노선도</th></tr></thead>
+    <table class="xtab bt"><thead><tr><th>출발</th><th>노선</th><th>경유</th><th>노선·실시간</th></tr></thead>
       <tbody>${busBody(rows)}</tbody></table>
   </div>`;
 }
@@ -1683,7 +1699,7 @@ function renderCity(){
     + busCard('서산의료원 출발', BUS.medical.length + '편',
       `<div class="xtables"><div class="xtbox">
          <p class="xthead"><span class="xdir back">오는 편</span><span class="xpath">서산의료원 → 시내(터미널·광장)</span><span class="tcnt">${BUS.medical.length}편</span></p>
-         <table class="xtab bt"><thead><tr><th>출발</th><th>노선</th><th>경유</th><th>노선도</th></tr></thead>
+         <table class="xtab bt"><thead><tr><th>출발</th><th>노선</th><th>경유</th><th>노선·실시간</th></tr></thead>
            <tbody>${busBody(BUS.medical)}</tbody></table>
        </div></div>`);
 }
@@ -2147,7 +2163,7 @@ function cityRouteCard(r){
       ${favBtn('cbus:' + r.no)}
     </div>
     ${r.via ? `<p class="desc">${r.via} 경유</p>` : ''}
-    <div class="acts"><button class="btn solid" type="button" data-route="${r.no}">${svg('pin')}노선도</button></div>
+    <div class="acts"><button class="btn solid" type="button" data-route="${r.no}">${svg('pin')}노선도</button>${liveBtn(r.no, 'btn')}</div>
   </article>`;
 }
 function cityFavStrip(){
@@ -2328,6 +2344,7 @@ const bmSub = document.getElementById('bmsub');
 const bmList = document.getElementById('bmtabs');
 const bmStops = document.getElementById('bmstops');
 const bmKakao = document.getElementById('bmkakao');
+const bmLive = document.getElementById('bmlive');
 /* 노선도 모달을 연 상태에서 뒤로가기 → 사이트를 나가지 않고 모달만 닫기 */
 let _bmHistClosing = false;
 function bmOpen(no){
@@ -2335,6 +2352,7 @@ function bmOpen(no){
   document.body.classList.add('lock');
   if (!(history.state && history.state.routeModal)) history.pushState({ routeModal: true }, '');
   bmTitle.textContent = no + '번 노선도';
+  bmLive.href = kakaoBusUrl(String(no).replace(/[^0-9]/g, ''));
   bmSub.textContent = '';
   bmStops.innerHTML = '<li><span class="sq"></span><span class="snm">정류장을 불러오는 중…</span><span class="sno"></span></li>';
   bmList.innerHTML = '';
