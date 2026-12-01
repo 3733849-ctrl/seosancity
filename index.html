@@ -797,27 +797,25 @@ const ICONS = {
 
 /* 1단 탭 */
 const TIERS = [
-  { id:'all',     label:'전체',          sm:'전체',   icon:'all', subs:[] },
-  { id:'clinic',  label:'병원·의원',     sm:'병원·의원',   icon:'medical', cat:'clinic',
+  { id:'all',     label:'📋 전체',        sm:'📋 전체',   icon:'all', subs:[] },
+  { id:'clinic',  label:'🏥 병의원·약국',  sm:'🏥 병의원·약국',   icon:'medical', cat:'clinic',
     subs:[['all','전체'],['소아청소년과','소아청소년과'],['내과·가정의학과','내과·가정의학과'],['이비인후과','이비인후과'],
           ['정형외과·외과','정형외과·외과'],['산부인과','산부인과'],['피부과·비뇨기과·신경과','피부과·비뇨기과·신경과'],
-          ['일반의원','일반의원'],['치과','치과'],['한의원·한방','한의원·한방'],['종합병원·응급','종합병원·응급']] },
-  { id:'pharm',   label:'약국',          sm:'약국',   icon:'pill', cat:'pharm',
-    subs:[['all','전체']] },
-  { id:'mart',    label:'마트·편의점',   sm:'마트·편의',   icon:'mart', cat:'mart',
+          ['일반의원','일반의원'],['치과','치과'],['한의원·한방','한의원·한방'],['종합병원·응급','종합병원·응급'],['약국','약국']] },
+  { id:'mart',    label:'🛒 마트·편의',    sm:'🛒 마트·편의',   icon:'mart', cat:'mart',
     subs:[['all','전체'],['대형마트·슈퍼','대형마트·슈퍼'],['편의점','편의점'],['생활·편의','생활·편의']] },
-  { id:'fitness', label:'운동·체육',     sm:'운동·체육',   icon:'fitness', cat:'fit',
+  { id:'fitness', label:'💪 운동·체육',    sm:'💪 운동·체육',   icon:'fitness', cat:'fit',
     subs:[['all','전체'],['공공체육·수영','공공체육·수영'],['헬스·PT','헬스·PT'],['요가·필라테스','요가·필라테스'],
           ['골프','골프'],['태권도·무예','태권도·무예']] },
-  { id:'park',    label:'놀이터·키즈',   sm:'놀이터·키즈', icon:'park', cat:'park',
+  { id:'park',    label:'🛝 놀이터·키즈',  sm:'🛝 놀이터·키즈', icon:'park', cat:'park',
     subs:[['all','전체'],['근린공원·놀이터','근린공원·놀이터'],['키즈카페','키즈카페']] },
-  { id:'kids',    label:'아이 나들이',   sm:'나들이', icon:'kids', cat:'kids',
+  { id:'kids',    label:'🚗 나들이',       sm:'🚗 나들이', icon:'kids', cat:'kids',
     subs:[['all','전체'],['1h','1시간 내'],['2h','1~2시간 내']] },
-  { id:'events',  label:'축제·공연',     sm:'축제',   icon:'ev', cat:'events', subs:[] },
-  { id:'deal',    label:'🎁 내주변 할인·이벤트', sm:'🎁할인·이벤트', icon:'gift', cat:'deal',
+  { id:'events',  label:'🎉 축제·공연',    sm:'🎉 축제·공연',   icon:'ev', cat:'events', subs:[] },
+  { id:'deal',    label:'🎁 할인·이벤트',  sm:'🎁 할인·이벤트', icon:'gift', cat:'deal',
     subs:[['all','전체'],['live','🔥 이벤트 중'],['cvs','편의점'],['beauty','뷰티·생활'],
           ['cafe','카페·빵·간식'],['chicken','버거·치킨·피자'],['mart','마트']] },
-  { id:'bus',     label:'버스노선표',    sm:'버스',   icon:'bus',
+  { id:'bus',     label:'🚌 버스노선표',   sm:'🚌 버스노선표',   icon:'bus',
     subs:[['city','시내버스 (예천·호수공원·의료원·터미널)'],['inter','시외·고속 (서울·전주·청주공항)']] }
 ];
 const TIER_MAP = {};
@@ -837,6 +835,7 @@ const META = {
   fit_martial:{ c:'#8a5a2f', tint:'#f8efe4', icon:'fitness' },
   park_play:{ c:'#3f7f4f', tint:'#eaf3ec', icon:'park' },
   park_kids:{ c:'#7a5a2f', tint:'#f4efe5', icon:'kids' },
+  kids:{ c:'#3f7f4f', tint:'#eaf3ec', icon:'kids' },
   '1h':{ c:'#3f7f4f', tint:'#eaf3ec', icon:'kids' },
   '2h':{ c:'#4b6b7a', tint:'#ecf2f4', icon:'kids' }
 };
@@ -851,8 +850,7 @@ const GROUP_TITLE = {
 const BLOCKS = {
   all:['clinic','pharm','mart_big','mart_cvs','mart_life','fit_public','fit_gym','fit_yoga','fit_golf','fit_martial',
        'park_play','park_kids','1h','2h'],
-  clinic:['clinic'],
-  pharm:['pharm'],
+  clinic:['clinic','pharm'],
   mart:['mart_big','mart_cvs','mart_life'],
   fitness:['fit_public','fit_gym','fit_yoga','fit_golf','fit_martial'],
   park:['park_play','park_kids'],
