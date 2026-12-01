@@ -733,7 +733,7 @@ function renderTabs(){
     const on = state.tier === t.id;
     return `<button class="tab" type="button" role="tab" data-tier="${t.id}" aria-selected="${on}" tabindex="${on ? 0 : -1}">`
       + `${svg(t.icon,'ic')}<span class="lg">${t.label}</span><span class="sm">${t.sm}</span>`
-      + `<span class="num">${tierCount(t.id)}</span></button>`;
+      + (tierCount(t.id) === null ? "" : `<span class="num">${tierCount(t.id)}</span>`) + `</button>`;
   }).join('');
 }
 
