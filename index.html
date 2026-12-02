@@ -2453,7 +2453,7 @@ const NSTOP = {
   api: 'https://seosan-bus.aitalk-private.workers.dev/?path=',
   key: 'seosancity_nearstop',
   groups: [], gi: 0, dirs: [], lat: null, lng: null,
-  busy: false, timer: null, at: null, note: '', tried: 0
+  busy: false, timer: null, at: null, note: '', auto: false
 };
 const NS_DEF = { lat: 36.7845, lng: 126.4503 };   /* 서산 시내 중심(예천동) — 위치를 못 받을 때 */
 const nsEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -2611,7 +2611,7 @@ function nstopPaint(){
   if (!box || !g) return;
   let note = '';
   const first = NSTOP.groups[0];
-  if (NSTOP.gi > 0 && first && !first.live){
+  if (NSTOP.auto && NSTOP.gi > 0 && first && !first.live){
     note = '<p class="nstop-note">가장 가까운 ' + nsEsc(first.name) + '(' + first.distance + 'm)에 지금 실시간 도착정보가 없어 '
       + nsEsc(g.name) + '(' + g.distance + 'm)을 보여드립니다. <button type="button" data-ns-g="0">그래도 ' + nsEsc(first.name) + ' 보기</button></p>';
   } else if (NSTOP.note){
@@ -2633,7 +2633,7 @@ function nstopPaint(){
 /* 내 위치 → 가까운 정류장 묶음(같은 이름 = 상행·하행) */
 function nstopNearby(lat, lng, silent, note){
   NSTOP.lat = lat; NSTOP.lng = lng; NSTOP.note = note || '';
-  NSTOP.dirs = []; NSTOP.at = null; NSTOP.tried = 0;
+  NSTOP.dirs = []; NSTOP.at = null; NSTOP.auto = false;
   nsBar(silent ? '최근 위치 기준으로 정류장을 찾는 중…' : '현재 위치에서 가까운 정류장을 찾는 중…', true);
   const box = document.getElementById('nstopBody');
   if (box) box.innerHTML = '<p class="nstop-wait">가까운 정류장을 찾는 중…</p>';
@@ -2664,6 +2664,7 @@ function nstopNearby(lat, lng, silent, note){
     let gi = 0;
     for (let i = 0; i < NSTOP.groups.length; i++){ if (NSTOP.groups[i].live){ gi = i; break; } }
     NSTOP.gi = gi;
+    NSTOP.auto = gi > 0;
     nstopLoad(false);
     nstopStart();
   }).catch(() => {
@@ -2760,6 +2761,7 @@ function nstopPick(i){
   if (!NSTOP.groups[i] || i === NSTOP.gi) return;
   NSTOP.gi = i;
   NSTOP.note = '';
+  NSTOP.auto = false;
   nstopLoad(false);
   nstopStart();
 }
