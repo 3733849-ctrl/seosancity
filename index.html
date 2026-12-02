@@ -731,10 +731,14 @@ footer .fnote{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.6;color:var(
 .xpath{font-size:11.4px;color:var(--ink2);font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xtables.bcols{grid-template-columns:minmax(0,1fr)}
 @media(min-width:920px){.xtables.bcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.xtab.bt{table-layout:fixed}
-.xtab.bt th:nth-child(1),.xtab.bt td:nth-child(1){width:50px}
-.xtab.bt th:nth-child(2),.xtab.bt td:nth-child(2){width:44px}
-.xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:136px;text-align:center}
+.xtab.ct{table-layout:fixed}
+.xtab.ct th:nth-child(1),.xtab.ct td:nth-child(1){width:50px}
+.xtab.ct td{white-space:normal;font-size:11.8px;padding:6px 7px;line-height:1.4;overflow-wrap:anywhere}
+.xtab.ct th{padding:6px 7px}
+.xtab.ct td.xc,.xtab.ct th:nth-child(2){padding:5px 6px}
+.xtab.ct td.xc{white-space:normal;line-height:1.45;font-size:11.4px}
+.xtab.ct td.xc .sn{min-width:34px;margin-right:5px;vertical-align:1.5px;white-space:nowrap}
+.xtab.ct .xvia{font-size:11.2px;line-height:1.45;color:var(--ink2);word-break:keep-all}
 .rtmaps{display:inline-flex;align-items:center;justify-content:center;gap:3px;vertical-align:middle}
 .rtbtn{padding:3px 6px;border:1px solid var(--green-l);border-radius:7px;background:#fff;color:var(--green-d);
   font-size:10.4px;font-weight:800;letter-spacing:-.03em;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block}
@@ -904,10 +908,8 @@ body.lock{overflow:hidden}
 
 @media(max-width:600px){
   .xtab th,.xtab td{white-space:normal;overflow-wrap:anywhere}
-  .xtab.bt td,.xtab.bt th{padding:6px 4px;font-size:11.2px}
-  .xtab.bt th:nth-child(1),.xtab.bt td:nth-child(1){width:44px}
-  .xtab.bt th:nth-child(2),.xtab.bt td:nth-child(2){width:38px}
-  .xtab.bt th:nth-child(4),.xtab.bt td:nth-child(4){width:102px}
+  .xtab.ct td,.xtab.ct th{padding:6px 4px;font-size:11.4px}
+  .xtab.ct th:nth-child(1),.xtab.ct td:nth-child(1){width:44px}
   .rtbtn{padding:2px 3px;font-size:9.2px;letter-spacing:-.06em}
   .bm-sheet{max-height:96vh}
   .bm-map{height:38vh;min-height:200px}
@@ -1793,17 +1795,15 @@ function busBody(rows){
   return BANDS.map(([k, label, sub]) => {
     const items = rows.filter(r => bandOf(r.t) === k);
     if (!items.length) return '';
-    return `<tr class="bd"><td colspan="4">${label}<i>${sub}</i></td></tr>`
+    return `<tr class="bd"><td colspan="2">${label}<i>${sub}</i></td></tr>`
       + items.map(r => `<tr><td class="xt0">${r.t}</td>`
-          + `<td class="xno">${rnoCell(r.no)}</td>`
-          + `<td>${r.via || ''}</td>`
-          + `<td class="rtcell">${routeBtn(r.no)}</td></tr>`).join('');
+          + `<td class="xc">${rnoCell(r.no)}<span class="xvia">${r.via || ''}</span></td></tr>`).join('');
   }).join('');
 }
 function busTable(dir, dirCls, path, rows){
   return `<div class="xtbox">
     <p class="xthead"><span class="xdir ${dirCls}">${dir}</span><span class="xpath">${path}</span><span class="tcnt">${rows.length}편</span></p>
-    <table class="xtab bt"><thead><tr><th>출발</th><th>노선</th><th>경유</th><th>노선·실시간</th></tr></thead>
+    <table class="xtab ct"><thead><tr><th>출발</th><th>노선 · 경유</th></tr></thead>
       <tbody>${busBody(rows)}</tbody></table>
   </div>`;
 }
@@ -1834,7 +1834,7 @@ function renderCity(){
     + busCard('서산의료원 출발', BUS.medical.length + '편',
       `<div class="xtables"><div class="xtbox">
          <p class="xthead"><span class="xdir back">오는 편</span><span class="xpath">서산의료원 → 시내(터미널·광장)</span><span class="tcnt">${BUS.medical.length}편</span></p>
-         <table class="xtab bt"><thead><tr><th>출발</th><th>노선</th><th>경유</th><th>노선·실시간</th></tr></thead>
+         <table class="xtab ct"><thead><tr><th>출발</th><th>노선 · 경유</th></tr></thead>
            <tbody>${busBody(BUS.medical)}</tbody></table>
        </div></div>`);
   nstopBind();
