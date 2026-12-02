@@ -2142,12 +2142,17 @@ document.getElementById('totop').addEventListener('click', e => {
   e.preventDefault(); window.scrollTo({ top:0, behavior:'smooth' });
 });
 (function(){
-  const fab = document.getElementById('totopFab');
-  if (!fab) return;
-  const sync = () => fab.classList.toggle('on', (window.scrollY || window.pageYOffset || 0) > 420);
-  window.addEventListener('scroll', sync, { passive:true });
-  fab.addEventListener('click', () => window.scrollTo({ top:0, behavior:'smooth' }));
-  sync();
+  const init = () => {
+    const fab = document.getElementById('totopFab');
+    if (!fab || fab.dataset.nsBound) return;
+    fab.dataset.nsBound = '1';
+    const sync = () => fab.classList.toggle('on', (window.scrollY || window.pageYOffset || 0) > 420);
+    window.addEventListener('scroll', sync, { passive:true });
+    fab.addEventListener('click', () => window.scrollTo({ top:0, behavior:'smooth' }));
+    sync();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 
 
