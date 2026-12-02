@@ -1171,7 +1171,7 @@ const MONTHS = DATA.meta.months;
 const MONTH_LABEL = { '2026-12':'12월', '2027-01':'1월', '2027-02':'2월' };
 const MONTH_FULL  = { '2026-12':'2026년 12월', '2027-01':'2027년 1월', '2027-02':'2027년 2월' };
 
-/* 🎁 할인·이벤트 업종 색 */
+/* 🎁 내주변할인 업종 색 */
 const DEAL_CAT = {
   cvs:{ c:'#2f6b8f', tint:'#e8f1f6' },
   beauty:{ c:'#8a3f6b', tint:'#f6eaf1' },
@@ -1235,7 +1235,7 @@ const TIERS = [
   { id:'kids',    label:'🚗 나들이',       sm:'🚗 나들이', icon:'kids', cat:'kids',
     subs:[['1h','1시간 내'],['2h','1~2시간 내'],['indoor','복합몰·실내']] },
   { id:'events',  label:'🎉 축제·공연',    sm:'🎉 축제·공연',   icon:'ev', cat:'events', subs:[] },
-  { id:'deal',    label:'🎁 할인·이벤트',  sm:'🎁 할인·이벤트', icon:'gift', cat:'deal',
+  { id:'deal',    label:'🎁 내주변할인',   sm:'🎁 내주변할인',  icon:'gift', cat:'deal',
     subs:[['live','🔥 이벤트 중'],['cvs','편의점'],['beauty','뷰티·생활'],
           ['cafe','카페·빵·간식'],['chicken','버거·치킨·피자'],['mart','마트']] },
   { id:'bus',     label:'🚌 버스노선표',   sm:'🚌 버스노선표',   icon:'bus',
@@ -1743,7 +1743,7 @@ function renderDeals(){
   const where = subLabel ? `<span class="where">${subLabel}</span> ` : '';
   el.count.innerHTML = `${where}<b>${items.length}</b>개 브랜드 · 이벤트 중 <b>${liveN}</b>곳${q ? ' 검색' : ''}`;
   if (!items.length){
-    el.list.innerHTML = `<div class="empty">${svg('none')}<p>조건에 맞는 할인·이벤트가 없습니다. 업종을 바꾸거나 검색어를 지워 보세요.</p></div>`;
+    el.list.innerHTML = `<div class="empty">${svg('none')}<p>조건에 맞는 내주변 할인이 없습니다. 업종을 바꾸거나 검색어를 지워 보세요.</p></div>`;
     return;
   }
   const parts = [];
@@ -2342,7 +2342,7 @@ function renderFav(){
   const ds = DEALS.filter(b => isFav(b.name) && favHit(dealHay(b), q));
   if (ds.length){
     const dc = DEAL_CAT[ds[0].cat] || { c:'#8a5a2f', tint:'#f8efe4' };
-    parts.push(favHead('🎁', '할인·이벤트', ds.length, '개', dc.c, dc.tint)
+    parts.push(favHead('🎁', '내주변할인', ds.length, '개', dc.c, dc.tint)
       + `<div class="grid">${ds.map(dealCard).join('')}</div>`);
   }
   const cr = cityRouteList().filter(r => isFav('cbus:' + r.no) && favHit(r.no + ' ' + r.via, q));
