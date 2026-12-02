@@ -852,6 +852,8 @@ footer .fnote{flex:1 1 100%;margin:0;font-size:11.5px;line-height:1.6;color:var(
   color:#fff;border:2px solid #fff;font-size:11px;font-weight:800;letter-spacing:-.02em;
   box-shadow:0 2px 8px rgba(9,50,35,.42);white-space:nowrap}
 .bbus em{font-style:normal;font-size:10px}
+.bbus .bd{font-style:normal;display:inline-block;font-size:9.5px;line-height:1;margin-left:1px;
+  color:#c8f5dd;transform-origin:50% 50%;transition:transform .35s ease}
 
 /* ── 제일 하단 '맨 위로' (스크롤 내렸을 때만 은은하게) ──────────── */
 .totop-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:110;
@@ -2839,7 +2841,7 @@ try{ statView(); }catch(e){}
 })();
 
 /* ── 노선도 모달 (Leaflet) ── */
-let _routes = null, _map = null, _layer = null, _cur = null;
+let _routes = null, _map = null, _layer = null, _cur = null, _hasCourse = false;
 const RM = { on:false, no:null };
 const bm = document.getElementById('bmodal');
 const bmTitle = document.getElementById('bmtitle');
@@ -2854,6 +2856,8 @@ function bmOpen(no){
   bm.hidden = false;
   document.body.classList.add('lock');
   RM.on = true;
+  bmReset();
+  ensureMap();
   rlStart(String(no).replace(/[^0-9]/g, ''));
   if (!(history.state && history.state.routeModal)) history.pushState({ routeModal: true }, '');
   bmTitle.textContent = no + '번 노선도';
@@ -2863,16 +2867,66 @@ function bmOpen(no){
   bmList.innerHTML = '';
   loadRoutes().then(rs => {
     const r = rs.routes.find(x => x.no === no);
-    if (!r){ bmStops.innerHTML = '<li><span class="sq"></span><span class="snm">이 노선의 정류장 자료가 없습니다.</span><span class="sno"></span></li>'; return; }
+    if (!r) return bmDynRoute(no);
     bmSub.textContent = r.type || '시내버스';
     bmKakao.href = (r.k || ('https://map.kakao.com/?q=' + encodeURIComponent(no + '번버스 서산')));
     if (r.cs.length > 1){
-      bmList.innerHTML = r.cs.map((c, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-course="${i}">${c.f} → ${c.t}</button>`).join('');
+      bmList.innerHTML = r.cs.map((c, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-course="${i}">${rlEsc(c.f)} → ${rlEsc(c.t)}</button>`).join('');
     }
     drawCourse(r, 0);
-  }).catch(() => {
-    bmStops.innerHTML = '<li><span class="sq"></span><span class="snm">노선 자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</span><span class="sno"></span></li>';
-  });
+  }).catch(() => { bmDynRoute(no); });
+}
+/* 정적 routes.json에 없는 노선 → TAGO에서 정류장·방향을 즉석 조회 (111·732 등) */
+const BM_API = 'https://seosan-bus.aitalk-private.workers.dev/';
+function bmTago(p){
+  return fetch(BM_API + '?path=' + p + '&_=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+function bmItems(j){
+  const it = j && j.response && j.response.body && j.response.body.items && j.response.body.items.item;
+  return Array.isArray(it) ? it : (it ? [it] : []);
+}
+function bmDynRoute(no){
+  const num = String(no).replace(/[^0-9]/g, '');
+  if (!num) return;
+  bmSub.textContent = 'TAGO 확인 중…';
+  bmStops.innerHTML = '<li><span class="sq"></span><span class="snm">TAGO에서 정류장을 불러오는 중…</span><span class="sno"></span></li>';
+  bmTago('BusRouteInfoInqireService/getRouteNoList&routeNo=' + encodeURIComponent(num) + '&numOfRows=20')
+    .then(j => {
+      const rts = bmItems(j).filter(x => String(x.routeno) === num);
+      if (!rts.length) throw new Error('no route');
+      return Promise.all(rts.slice(0, 4).map(rt =>
+        bmTago('BusRouteInfoInqireService/getRouteAcctoThrghSttnList&routeId=' + encodeURIComponent(rt.routeid) + '&numOfRows=300')
+          .then(j2 => {
+            const st = bmItems(j2).sort((a, b) => (+a.nodeord) - (+b.nodeord))
+              .map(s => [s.nodenm, s.nodeno ? String(s.nodeno) : '', +s.gpslati, +s.gpslong])
+              .filter(s => isFinite(s[2]) && isFinite(s[3]));
+            return { f: rt.startnodenm || (st[0] ? st[0][0] : ''), t: rt.endnodenm || (st.length ? st[st.length - 1][0] : ''), stops: st };
+          })
+      )).then(cs => {
+        const list = cs.filter(c => c.stops.length > 1);
+        if (!list.length) throw new Error('no stops');
+        if (!RM.on || RM.no !== num) return;
+        const r = { no: num, type: (rts[0].routetp || '시내버스') + ' · TAGO', k: '', cs: list, dyn: true };
+        bmSub.textContent = r.type;
+        bmKakao.href = 'https://map.kakao.com/?q=' + encodeURIComponent(num + '번버스 서산');
+        bmList.innerHTML = list.length > 1
+          ? list.map((c, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-course="${i}">${rlEsc(c.f)} → ${rlEsc(c.t)}</button>`).join('')
+          : '';
+        drawCourse(r, 0);
+      });
+    })
+    .catch(() => {
+      if (!RM.on || RM.no !== num) return;
+      bmSub.textContent = '';
+      bmStops.innerHTML = '<li><span class="sq"></span><span class="snm">이 노선의 정류장 자료를 찾지 못했습니다. 실시간 버스 위치만 지도에 표시합니다.</span><span class="sno"></span></li>';
+    });
+}
+function bmReset(){
+  _hasCourse = false;
+  if (RLOC.droute){ try { RLOC.droute.clearLayers(); } catch(e){} RLOC.droute = null; }
+  RLOC.dynKey = null; RLOC.viewKey = null;
+  if (_layer){ try { _layer.remove(); } catch(e){} _layer = null; }
 }
 function loadRoutes(){
   if (_routes) return Promise.resolve(_routes);
@@ -2882,19 +2936,14 @@ function drawCourse(r, idx){
   const c = r.cs[idx];
   _cur = r;
   bmList.querySelectorAll('button[data-course]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.course === String(idx))));
-  bmStops.innerHTML = c.stops.map((s, i) => `<li><span class="sq">${i + 1}</span><span class="snm">${s[0]}</span><span class="sno">${s[1] || ''}</span></li>`).join('');
-  if (!window.L) return;
-  const box = document.getElementById('bmmap');
-  if (!_map){
-    _map = L.map(box, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '© OpenStreetMap'
-    }).addTo(_map);
-  }
+  bmStops.innerHTML = c.stops.map((s, i) => `<li><span class="sq">${i + 1}</span><span class="snm">${rlEsc(s[0])}</span><span class="sno">${rlEsc(s[1] || '')}</span></li>`).join('');
+  if (!ensureMap()) return;
   if (_layer) { _layer.remove(); _layer = null; }
-  const pts = c.stops.map(s => [s[2], s[3]]);
+  const pts = c.stops.filter(s => isFinite(s[2]) && isFinite(s[3])).map(s => [+s[2], +s[3]]);
+  if (pts.length < 2) return;
   _layer = L.layerGroup().addTo(_map);
-  if (pts.length > 1) L.polyline(pts, { color: '#1f6b52', weight: 5, opacity: .85 }).addTo(_layer);
+  _hasCourse = true;
+  L.polyline(pts, { color: '#1f6b52', weight: 5, opacity: .85 }).addTo(_layer);
   c.stops.forEach((s, i) => {
     const isEnd = i === 0 || i === c.stops.length - 1;
     L.circleMarker([s[2], s[3]], {
@@ -2905,13 +2954,29 @@ function drawCourse(r, idx){
   _map.fitBounds(L.latLngBounds(pts).pad(0.15));
   setTimeout(() => { if (_map) _map.invalidateSize(); }, 120);
 }
+function ensureMap(){
+  if (_map || !window.L) return _map;
+  const box = document.getElementById('bmmap');
+  if (!box) return null;
+  _map = L.map(box, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '© OpenStreetMap'
+  }).addTo(_map);
+  _map.setView([36.784, 126.452], 11);
+  setTimeout(() => { if (_map) _map.invalidateSize(); }, 120);
+  return _map;
+}
 /* ── 노선도 모달: TAGO 실시간 버스 위치 (15초 자동 갱신) ───────────── */
-const RLOC = { api: 'https://seosan-bus.aitalk-private.workers.dev/?action=loc&routeNo=', timer: null, seq: 0, no: null, layer: null };
+const RLOC = { api: 'https://seosan-bus.aitalk-private.workers.dev/?action=loc&routeNo=',
+  path: 'https://seosan-bus.aitalk-private.workers.dev/?path=',
+  timer: null, seq: 0, no: null, layer: null, droute: null, dynKey: null, viewKey: null, stops: {} };
 const rlEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function rlStop(){
   if (RLOC.timer){ clearInterval(RLOC.timer); RLOC.timer = null; }
   RLOC.seq++; RLOC.no = null;
   if (RLOC.layer){ try { RLOC.layer.clearLayers(); } catch(e){} }
+  if (RLOC.droute){ try { RLOC.droute.clearLayers(); } catch(e){} }
+  RLOC.dynKey = null; RLOC.viewKey = null;
   const bar = document.getElementById('bmlivebar');
   if (bar) bar.hidden = true;
 }
@@ -2926,40 +2991,116 @@ function rlStatus(kind, html, at){
   if (txt) txt.innerHTML = html;
   if (atEl) atEl.textContent = at || '';
 }
-function rlDraw(items){
+/* 정류장 좌표·순서 (routeId별 캐시) — 버스 진행 방향 계산에 사용 */
+function rlStops(rid){
+  if (!rid) return Promise.resolve(null);
+  const hit = RLOC.stops[rid];
+  if (hit) return hit;
+  const p = fetch(RLOC.path + 'BusRouteInfoInqireService/getRouteAcctoThrghSttnList&routeId=' + encodeURIComponent(rid) + '&numOfRows=300&pageNo=1&_=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => bmItems(j).map(s => ({ ord: Math.round(+s.nodeord), nm: String(s.nodenm || ''), lat: +s.gpslati, lng: +s.gpslong, id: s.nodeid }))
+      .filter(s => isFinite(s.lat) && isFinite(s.lng) && isFinite(s.ord)).sort((a, b) => a.ord - b.ord))
+    .catch(() => { delete RLOC.stops[rid]; return null; });
+  RLOC.stops[rid] = p;
+  return p;
+}
+const rlRad = Math.PI / 180;
+function rlMeters(a, b){
+  const dLat = (b[0] - a[0]) * 111320, dLng = (b[1] - a[1]) * 111320 * Math.cos((a[0] + b[0]) / 2 * rlRad);
+  return Math.sqrt(dLat * dLat + dLng * dLng);
+}
+function rlBear(a, b){
+  const p1 = a[0] * rlRad, p2 = b[0] * rlRad, dl = (b[1] - a[1]) * rlRad;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / rlRad + 360) % 360;
+}
+/* 현재 정류장(nodeord) → 다음 정류장 방향의 각도(도) */
+function rlDir(it, stops){
+  if (!stops || stops.length < 2) return null;
+  const ord = Math.round(+it.nodeord);
+  let i = stops.findIndex(s => s.ord === ord);
+  if (i < 0) i = Math.min(stops.length - 1, Math.max(0, ord - 1));
+  const cur = stops[i], lastIdx = stops.length - 1;
+  const isLoop = rlMeters([stops[0].lat, stops[0].lng], [stops[lastIdx].lat, stops[lastIdx].lng]) < 80;
+  const nexts = stops.slice(i + 1);
+  if (isLoop && nexts.length < 2) nexts.push(stops[0]);
+  const bus = [+it.gpslati, +it.gpslong];
+  const dist = s => rlMeters(bus, [s.lat, s.lng]);
+  /* 바로 다음 정류장이 너무 가까우면(회차점 등) 120m 이상 앞 정류장을 기준으로 방향을 잡음 */
+  const aim = nexts.find(s => dist(s) >= 120) || nexts[0] || null;
+  let deg = NaN;
+  if (aim && dist(aim) >= 15) deg = rlBear(bus, [aim.lat, aim.lng]);
+  if (!isFinite(deg) && i > 0) deg = rlBear([stops[i - 1].lat, stops[i - 1].lng], [cur.lat, cur.lng]);
+  if (!isFinite(deg)) return null;
+  return { deg: Math.round(deg), next: nexts[0] || null, aim: aim, end: !nexts.length };
+}
+function rlDraw(items, byId){
   if (!_map || !window.L) return;
   const L = window.L;
   if (!RLOC.layer) RLOC.layer = L.layerGroup().addTo(_map);
   RLOC.layer.clearLayers();
+  const pos = [];
   items.forEach(it => {
     const lat = Number(it.gpslati), lng = Number(it.gpslong);
     if (!isFinite(lat) || !isFinite(lng) || !lat || !lng) return;
+    pos.push([lat, lng]);
     const no = String(it.routenm == null ? RLOC.no : it.routenm).replace(/\*/g, '').trim() || String(RLOC.no || '');
     const veh = String(it.vehicleno == null ? '' : it.vehicleno).trim();
     const stop = String(it.nodenm == null ? '' : it.nodenm).trim();
+    const d = rlDir(it, byId && byId[String(it.routeid || '')]);
+    const arrow = d ? '<i class="bd" style="transform:rotate(' + d.deg + 'deg)" aria-hidden="true">\u25B2</i>' : '';
     const icon = L.divIcon({
-      className: 'bbus-w', iconSize: [58, 28], iconAnchor: [29, 26], popupAnchor: [0, -24],
-      html: '<span class="bbus"><em>\uD83D\uDE8C</em>' + rlEsc(no) + '</span>'
+      className: 'bbus-w', iconSize: [70, 28], iconAnchor: [35, 26], popupAnchor: [0, -24],
+      html: '<span class="bbus"><em>\uD83D\uDE8C</em>' + rlEsc(no) + arrow + '</span>'
     });
-    const m = L.marker([lat, lng], { icon: icon, title: '실시간 버스 ' + no + (veh ? ' · ' + veh : ''), zIndexOffset: 900, riseOnHover: true });
+    const title = '실시간 버스 ' + no + (veh ? ' · ' + veh : '') + (d && d.next && d.next.nm ? ' · 다음 ' + d.next.nm : '');
+    const m = L.marker([lat, lng], { icon: icon, title: title, zIndexOffset: 900, riseOnHover: true });
     m.addTo(RLOC.layer);
-    const dir = (it.startnodenm || it.endnodenm)
-      ? '<span class="bpc">' + rlEsc(it.startnodenm || '') + ' → ' + rlEsc(it.endnodenm || '') + '</span>' : '';
+    const rows = [];
+    rows.push('<span class="bpc">현재: ' + rlEsc(stop || '위치 확인 중') + (it.nodeord ? ' · ' + rlEsc(it.nodeord) + '번째' : '') + '</span>');
+    if (d && d.next && d.next.nm) rows.push('<span class="bpc">다음 정류장: ' + rlEsc(d.next.nm) + (d.end ? ' (종점)' : '') + '</span>');
+    if (it.startnodenm || it.endnodenm) rows.push('<span class="bpc">' + rlEsc(it.startnodenm || '') + ' → ' + rlEsc(it.endnodenm || '') + '</span>');
     m.bindPopup('<div class="bpop">' + '<b>\uD83D\uDE8C ' + rlEsc(no) + '번 · ' + rlEsc(veh || '차량번호 미상') + '</b>'
-      + '<span class="bpc">현재: ' + rlEsc(stop || '위치 확인 중') + '</span>' + dir + '</div>',
-      { closeButton: true, maxWidth: 250 });
+      + rows.join('') + '</div>', { closeButton: true, maxWidth: 250 });
   });
+  if (!_hasCourse && pos.length && RLOC.viewKey !== RM.no){
+    try { _map.fitBounds(L.latLngBounds(pos).pad(0.35)); RLOC.viewKey = RM.no; } catch(e){}
+  }
 }
-function rlRender(items){
+/* 정적 노선 자료가 없는 노선: TAGO 정류장으로 경로선을 그림 */
+function rlLiveRoute(groups){
+  if (!_map || !window.L || _hasCourse) return;
+  const L = window.L;
+  groups = (groups || []).filter(g => g && g.length > 1);
+  if (!groups.length) return;
+  const key = String(RM.no) + '|' + groups.map(g => g.length + ':' + g[0].id).join(',');
+  if (RLOC.dynKey === key) return;
+  if (!RLOC.droute) RLOC.droute = L.layerGroup().addTo(_map);
+  RLOC.droute.clearLayers();
+  const all = [];
+  groups.forEach(g => {
+    const pts = g.map(s => [s.lat, s.lng]);
+    L.polyline(pts, { color: '#1f6b52', weight: 4, opacity: .8, dashArray: '7 7' }).addTo(RLOC.droute);
+    L.circleMarker(pts[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#0b6b3a', fillOpacity: 1 }).addTo(RLOC.droute);
+    L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#c2410c', fillOpacity: 1 }).addTo(RLOC.droute);
+    pts.forEach(p => all.push(p));
+  });
+  if (all.length){
+    try { _map.fitBounds(L.latLngBounds(all).pad(0.12)); RLOC.viewKey = RM.no; } catch(e){}
+  }
+  RLOC.dynKey = key;
+}
+function rlRender(items, byId){
   const n = items.length;
   if (n){
     const d = new Date(Date.now() + 9 * 3600 * 1000);
     rlStatus('live', '<b>실시간 운행 버스 ' + n + '대</b> 위치 표시 중 <span style="color:#41806a">· 15초마다 자동 갱신</span>',
       nsPad(d.getUTCHours()) + ':' + nsPad(d.getUTCMinutes()));
-    rlDraw(items);
+    rlDraw(items, byId);
   } else {
     if (RLOC.layer) RLOC.layer.clearLayers();
-    rlStatus('none', '현재 운행 중인 버스가 없습니다 <span style="color:#8a948d">· TAGO 실시간 위치</span>', '');
+    rlStatus('none', '현재 운행 중인 버스가 없습니다 (배차 대기 중) <span style="color:#8a948d">· TAGO 실시간 위치</span>', '');
   }
 }
 function rlLoad(no){
@@ -2969,7 +3110,17 @@ function rlLoad(no){
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(j => {
       if (seq !== RLOC.seq || !RM.on || RM.no !== no) return;
-      rlRender(Array.isArray(j && j.items) ? j.items : []);
+      const items = Array.isArray(j && j.items) ? j.items : [];
+      if (!items.length){ rlRender(items, null); return; }
+      const ids = [];
+      items.forEach(it => { const id = String(it.routeid || ''); if (id && ids.indexOf(id) < 0) ids.push(id); });
+      Promise.all(ids.map(id => rlStops(id))).then(list => {
+        if (seq !== RLOC.seq || !RM.on || RM.no !== no) return;
+        const byId = {};
+        ids.forEach((id, k) => { byId[id] = list[k]; });
+        rlRender(items, byId);
+        rlLiveRoute(list.filter(Boolean));
+      });
     })
     .catch(() => {
       if (seq !== RLOC.seq || !RM.on || RM.no !== no) return;
@@ -2999,7 +3150,7 @@ function bmClose(fromHistory){
   rlStop();
   document.body.classList.remove('lock');
   if (_map){ _map.remove(); _map = null; _layer = null; }
-  RLOC.layer = null;
+  RLOC.layer = null; RLOC.droute = null; _hasCourse = false;
   _cur = null;
   if (fromHistory || _bmHistClosing) return;
   if (history.state && history.state.routeModal){ _bmHistClosing = true; history.back(); }
