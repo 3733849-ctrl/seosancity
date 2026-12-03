@@ -2655,8 +2655,9 @@ function nsStops(){
       if (o && o.v && o.v.length && Date.now() - o.t < 12 * 3600 * 1000) return Promise.resolve(o.v);
     }
   } catch(e){}
-  const one = pg => nsItems('BusSttnInfoInqireService/getSttnNoList', { numOfRows:1000, pageNo:pg });
-  return Promise.all([one(1), one(2).catch(() => [])]).then(parts => {
+  const one = (pg, tryN) => nsItems('BusSttnInfoInqireService/getSttnNoList', { numOfRows:1000, pageNo:pg })
+    .catch(e => (tryN > 1 ? new Promise(r => setTimeout(r, 700)).then(() => one(pg, tryN - 1)) : Promise.reject(e)));
+  return Promise.all([one(1, 2), one(2, 2).catch(() => [])]).then(parts => {
     const v = parts[0].concat(parts[1]).map(s => ({
       id: String(s.nodeid || ''), nm: String(s.nodenm || '').trim(), no: String(s.nodeno || ''),
       lat: Number(s.gpslati), lng: Number(s.gpslong)
@@ -2807,7 +2808,9 @@ function nsHubPick(i){
     nsPickStop({ nm:first.nm, id:first.id, label:hub.t, hub:hub, lat:first.lat, lng:first.lng });
   };
   if (NSTOP.all && NSTOP.all.length) return go(NSTOP.all);
-  nsStops().then(go).catch(() => {});
+  nsBar('‘' + hub.t + '’ 정류장을 찾는 중…', true);
+  nsStops().then(go)
+    .catch(() => { nsBar('정류장 목록을 불러오지 못했습니다 · 잠시 뒤 다시 눌러 주세요', true); });
 }
 /* 위치 권한이 이미 차단된 브라우저면 기본 중심지 주변을 먼저 보여준다 */
 function nsDeniedStart(){
