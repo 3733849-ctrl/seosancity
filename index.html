@@ -2827,6 +2827,7 @@ const NSTOP = {
   sel: null, denied: false, all: null
 };
 const NS_DEF = { lat: 36.7845, lng: 126.4503 };   /* 서산 시내 중심(예천동) — 위치를 못 받을 때 */
+const NS_CITY = '34050';                          /* 서산시 TAGO cityCode — 도착정보·정류장 호출에 항상 붙인다 */
 const NS_DEF_LABEL = '서산 시내 중심(예천동)';
 /* 주요 거점 칩 — 화면에는 알기 쉬운 이름을, 조회에는 TAGO 정류장 이름을 쓴다 */
 const NS_HUBS = [
@@ -2839,6 +2840,8 @@ const NS_HUBS = [
 const nsEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const nsPad = n => (n < 10 ? '0' : '') + n;
 function nsClock(){ const d = new Date(Date.now() + 9 * 3600 * 1000); return nsPad(d.getUTCHours()) + ':' + nsPad(d.getUTCMinutes()); }
+/* 운행 시간대 밖(06시 전·23시 후)이면 도착정보 0건을 '운행 종료 시간대'로 안내한다 */
+function nsNight(){ const h = Number(nsClock().slice(0, 2)); return h < 6 || h >= 23; }
 function nsDistance(a, b, c, d){
   const R = 6371000, P = Math.PI / 180;
   const x = Math.sin((c - a) * P / 2) * Math.sin((c - a) * P / 2)
@@ -2883,7 +2886,7 @@ function nsStops(){
       if (o && o.v && o.v.length && Date.now() - o.t < 12 * 3600 * 1000) return Promise.resolve(o.v);
     }
   } catch(e){}
-  const one = (pg, tryN) => nsItems('BusSttnInfoInqireService/getSttnNoList', { numOfRows:1000, pageNo:pg })
+  const one = (pg, tryN) => nsItems('BusSttnInfoInqireService/getSttnNoList', { cityCode:NS_CITY, numOfRows:1000, pageNo:pg })
     .catch(e => (tryN > 1 ? new Promise(r => setTimeout(r, 700)).then(() => one(pg, tryN - 1)) : Promise.reject(e)));
   return Promise.all([one(1, 2), one(2, 2).catch(() => [])]).then(parts => {
     const v = parts[0].concat(parts[1]).map(s => ({
@@ -2985,7 +2988,7 @@ function nsPickStop(st){
     if (!g.nodes.length) throw new Error('no node');
     NSTOP.groups = [g];
     return nsEach(g.nodes.slice(0, 2), 2, n =>
-      nsItems('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { nodeId:n.id, numOfRows:20 })
+      nsItems('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { cityCode:NS_CITY, nodeId:n.id, numOfRows:20 })
         .then(list => { n.live = list.length; }).catch(() => {}));
   }).then(() => {
     NSTOP.groups[0].live = NSTOP.groups[0].nodes.some(n => n.live > 0);
@@ -3123,7 +3126,8 @@ function nsCard(d, g){
     : '';
   const body = items.length
     ? '<ol class="nlist">' + items.map(nsRow).join('') + '</ol>'
-    : '<p class="nempty">지금 이 방면으로 다가오는 버스가 없습니다</p>';
+    : '<p class="nempty">' + (nsNight() ? '현재 도착 예정 버스 없음 · 운행 종료 시간대일 수 있습니다'
+      : '지금 이 방면으로 다가오는 버스가 없습니다') + '</p>';
   return '<article class="ndir' + (items.length ? ' is-live' : '') + '">'
     + '<header><button type="button" class="ndir-nm" data-stop-map data-nm="' + nsEsc((d.node && d.node.nm) || g.name)
     + '" data-no="' + nsEsc((d.node && d.node.no) || '') + '" data-lat="' + (d.node && d.node.lat != null ? d.node.lat : '')
@@ -3198,7 +3202,7 @@ function nstopNearby(lat, lng, silent, note){
     /* 앞쪽 4개 정류장의 실시간 도착정보 유무만 미리 확인 → 비어 있지 않은 가장 가까운 정류장 선택 */
     const probe = [];
     NSTOP.groups.slice(0, 4).forEach(g => g.nodes.forEach(n => probe.push(n)));
-    return nsEach(probe, 4, n => nsItems('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { nodeId:n.id, numOfRows:20 })
+    return nsEach(probe, 4, n => nsItems('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { cityCode:NS_CITY, nodeId:n.id, numOfRows:20 })
       .then(list => { n.live = list.length; }));
   }).then(() => {
     NSTOP.groups.slice(0, 4).forEach(g => { g.live = g.nodes.some(n => n.live > 0); });
@@ -3217,8 +3221,8 @@ function nstopNearby(lat, lng, silent, note){
 /* 정류장 한 곳의 도착 TOP 3 (BIS 우선 + 실시간 GPS 보완) */
 function nsStopTop3(nodeId){
   return Promise.all([
-    nsItems('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { nodeId:nodeId, numOfRows:40 }).catch(() => []),
-    nsItems('BusSttnInfoInqireService/getSttnThrghRouteList', { nodeid:nodeId, numOfRows:60 }).catch(() => [])
+    nsItems('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { cityCode:NS_CITY, nodeId:nodeId, numOfRows:40 }).catch(() => []),
+    nsItems('BusSttnInfoInqireService/getSttnThrghRouteList', { cityCode:NS_CITY, nodeid:nodeId, numOfRows:60 }).catch(() => [])
   ]).then(both => {
     const bis = both[0], rts = both[1];
     const seen = {}, routes = [];
