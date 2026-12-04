@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>384px 실측 (임시)</title>
+<style>
+  body{margin:0;padding:12px;font:12px/1.5 system-ui,sans-serif;background:#fff;color:#111}
+  iframe{width:384px;height:820px;border:1px solid #bbb;display:block;margin:0 0 14px}
+  pre{background:#f4f4f4;padding:8px;border-radius:6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<pre id="out">측정 중…</pre>
+<iframe id="f1" src="/seosancity/"></iframe>
+<iframe id="f2" src="/sungyeon/"></iframe>
+<iframe id="f3" src="/dangjincity/"></iframe>
+<iframe id="f4" src="/naepo/"></iframe>
+<script>
+function measure(){
+  var ids = ['f1', 'f2', 'f3', 'f4'];
+  var names = { f1: 'seosancity', f2: 'sungyeon', f3: 'dangjincity', f4: 'naepo' };
+  var out = [];
+  ids.forEach(function(id){
+    var f = document.getElementById(id);
+    try {
+      var d = f.contentDocument;
+      var de = d && d.documentElement;
+      if (!de) { out.push(names[id] + ': 문서 없음'); return; }
+      var over = [];
+      d.querySelectorAll('body *').forEach(function(el){
+        var r = el.getBoundingClientRect();
+        if (r.width && r.right > 385 && el.offsetParent !== null){
+          over.push(el.tagName.toLowerCase() + '.' + (el.className && String(el.className).split(' ')[0] || '') + '(' + Math.round(r.right) + ')');
+        }
+      });
+      out.push(names[id] + ': scrollWidth ' + de.scrollWidth + ' / clientWidth ' + de.clientWidth
+        + ' · 넘침 ' + over.length + (over.length ? ' → ' + over.slice(0, 6).join(', ') : ''));
+    } catch(e){ out.push(names[id] + ': ' + e.message); }
+  });
+  document.getElementById('out').textContent = out.join('\n');
+}
+setTimeout(measure, 7000);
+setTimeout(measure, 12000);
+</script>
+</body>
+</html>
