@@ -1,8 +1,8 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>384px·버스 야간 문구 검증</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TAGO cityCode·버스 야간 문구 검증</title>
 <style>html,body{margin:0;background:#222;color:#eee;font:12px/1.45 monospace}iframe{width:384px;height:900px;border:0;background:#fff;display:block}#out{padding:8px;white-space:pre-wrap}</style>
 </head><body><pre id="out">loading…</pre>
 <script>
-var SITES = ['seosancity','sungyeon','dangjincity','naepo'];
+var SITES = ['seosancity','sungyeon'];
 var out = document.getElementById('out');
 var log = [];
 function put(s){ log.push(s); out.textContent = log.join('\n'); }
@@ -16,42 +16,39 @@ function load(url){
 }
 function clickBus(){
   try{
-    var d = f.contentDocument;
-    var tabs = d.querySelectorAll('[role=tab]');
-    for (var i=0;i<tabs.length;i++){
-      if (tabs[i].textContent.indexOf('버스') >= 0){ tabs[i].click(); return true; }
-    }
+    var d = f.contentDocument, tabs = d.querySelectorAll('[role=tab]');
+    for (var i=0;i<tabs.length;i++){ if (tabs[i].textContent.indexOf('버스') >= 0){ tabs[i].click(); return true; } }
   }catch(e){ return 'ERR ' + e; }
   return false;
+}
+function param(u, k){
+  var m = u.match(new RegExp('[?&]' + k + '=([^&]+)'));
+  return m ? m[1] : 'NONE';
 }
 function measure(){
   var d = f.contentDocument, w = f.contentWindow;
   var sw = d.documentElement.scrollWidth, cw = d.documentElement.clientWidth;
-  var wide = [], els = d.querySelectorAll('body *');
-  for (var i=0;i<els.length;i++){
-    var r = els[i].getBoundingClientRect();
-    if (r.width > 0 && r.right > cw + 1){ wide.push((els[i].id || els[i].className || els[i].tagName) + ':' + Math.round(r.right)); if (wide.length > 5) break; }
-  }
-  var body = d.getElementById('nstopBody'), bar = d.getElementById('nstopLiveTxt');
-  var cards = d.querySelectorAll('#nstopBody article');
+  var body = d.getElementById('nstopBody') || d.getElementById('rtopGrid');
+  var cards = d.querySelectorAll('#nstopBody article, #rtopGrid article, #rtopCard article');
   var cardTxt = [];
   for (var k=0;k<cards.length;k++) cardTxt.push(cards[k].innerText.replace(/\n+/g,' | '));
   var urls = [];
   try{
     w.performance.getEntriesByType('resource').forEach(function(e){
-      if (e.name.indexOf('Arrvl') >= 0 || e.name.indexOf('SttnNoList') >= 0 || e.name.indexOf('ThrghRouteList') >= 0){
-        var cityCode = (e.name.match(/cityCode=(\d+)/) || [])[1] || 'NONE';
-        var node = (e.name.match(/nodeId=([A-Za-z0-9]+)/) || [])[1] || '';
-        urls.push(e.name.split('?')[1].split('&path=')[1].split('&')[0] + ' cityCode=' + cityCode + (node ? ' nodeId=' + node : '') + ' ' + e.responseStatus);
+      var n = e.name || '';
+      if (n.indexOf('ArvlInfoInqireService') >= 0 || n.indexOf('getSttnNoList') >= 0 || n.indexOf('getSttnThrghRouteList') >= 0){
+        var svc = n.split('/').pop().split('?')[0];
+        urls.push(svc + ' cityCode=' + param(n,'cityCode') + ' nodeId=' + param(n,'nodeId') + ' nodeid=' + param(n,'nodeid'));
       }
     });
   }catch(e){ urls.push('perf ERR ' + e); }
+  var seen = {}, uniq = [];
+  urls.forEach(function(u){ if (!seen[u]){ seen[u]=1; uniq.push(u); } });
   return {
     scroll: sw + '/' + cw + (sw <= cw ? ' 가로스크롤 0' : ' 가로스크롤 있음'),
-    wide: wide.length ? wide.join(', ') : '넘치는 요소 없음',
-    bar: bar ? bar.textContent.trim() : '(no bar)',
+    txt: body ? body.innerText.replace(/\n+/g,' / ').slice(0, 400) : '(no body)',
     cards: cardTxt.slice(0,2),
-    reqs: urls.slice(0,4)
+    reqs: uniq.slice(0,6)
   };
 }
 (async function(){
@@ -60,13 +57,12 @@ function measure(){
     put('\n=== ' + s);
     await load('https://seosan-info.github.io/' + s + '/?notrack=1&cb=' + Date.now());
     put('bus tab click: ' + clickBus());
-    await new Promise(function(r){ setTimeout(r, 16000); });
+    await new Promise(function(r){ setTimeout(r, 18000); });
     var m = measure();
     put('scrollWidth/clientWidth: ' + m.scroll);
-    put('넘침: ' + m.wide);
-    put('bar: ' + m.bar);
+    put('body: ' + m.txt);
     m.cards.forEach(function(c){ put('card: ' + c); });
-    put('reqs: ' + (m.reqs.length ? m.reqs.join(' || ') : 'none'));
+    put('reqs:\n  ' + (m.reqs.length ? m.reqs.join('\n  ') : 'none'));
   }
   put('\nDONE');
 })();
