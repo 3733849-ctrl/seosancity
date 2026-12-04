@@ -17,31 +17,58 @@
 <iframe id="f3" src="/dangjincity/"></iframe>
 <iframe id="f4" src="/naepo/"></iframe>
 <script>
-function measure(){
-  var ids = ['f1', 'f2', 'f3', 'f4'];
-  var names = { f1: 'seosancity', f2: 'sungyeon', f3: 'dangjincity', f4: 'naepo' };
+var NAMES = { f1: 'seosancity', f2: 'sungyeon', f3: 'dangjincity', f4: 'naepo' };
+function meas(f){
+  var d = f.contentDocument, de = d.documentElement;
+  var over = [];
+  d.querySelectorAll('body *').forEach(function(el){
+    var r = el.getBoundingClientRect();
+    if (r.width && r.right > de.clientWidth + 1 && el.offsetParent !== null){
+      over.push(el.tagName.toLowerCase() + '.' + (el.className && String(el.className).split(' ')[0] || '') + '(' + Math.round(r.right) + ')');
+    }
+  });
+  return 'scrollWidth ' + de.scrollWidth + '/' + de.clientWidth + ' · 넘침 ' + over.length + (over.length ? ' → ' + over.slice(0, 5).join(', ') : '');
+}
+function tap(f, label){
+  var d = f.contentDocument;
+  var b = [].slice.call(d.querySelectorAll('button')).filter(function(x){ return x.textContent.indexOf(label) > -1; })[0];
+  if (b) b.click();
+  return !!b;
+}
+function tapSub(f, label){
+  var d = f.contentDocument;
+  var b = [].slice.call(d.querySelectorAll('#subs button')).filter(function(x){ return x.textContent.indexOf(label) > -1; })[0];
+  if (b) b.click();
+  return !!b;
+}
+function run(){
   var out = [];
-  ids.forEach(function(id){
+  ['f1', 'f2', 'f3', 'f4'].forEach(function(id){
     var f = document.getElementById(id);
     try {
-      var d = f.contentDocument;
-      var de = d && d.documentElement;
-      if (!de) { out.push(names[id] + ': 문서 없음'); return; }
-      var over = [];
-      d.querySelectorAll('body *').forEach(function(el){
-        var r = el.getBoundingClientRect();
-        if (r.width && r.right > 385 && el.offsetParent !== null){
-          over.push(el.tagName.toLowerCase() + '.' + (el.className && String(el.className).split(' ')[0] || '') + '(' + Math.round(r.right) + ')');
-        }
-      });
-      out.push(names[id] + ': scrollWidth ' + de.scrollWidth + ' / clientWidth ' + de.clientWidth
-        + ' · 넘침 ' + over.length + (over.length ? ' → ' + over.slice(0, 6).join(', ') : ''));
-    } catch(e){ out.push(names[id] + ': ' + e.message); }
+      out.push(NAMES[id] + ' 병의원: ' + meas(f));
+      tap(f, '내주변할인');
+    } catch(e){ out.push(NAMES[id] + ': ' + e.message); }
   });
-  document.getElementById('out').textContent = out.join('\n');
+  setTimeout(function(){
+    ['f1', 'f2', 'f3', 'f4'].forEach(function(id){
+      var f = document.getElementById(id);
+      try { out.push(NAMES[id] + ' 내주변할인: ' + meas(f)); } catch(e){}
+    });
+    ['f1', 'f2', 'f3', 'f4'].forEach(function(id){
+      var f = document.getElementById(id);
+      try { tap(f, '버스노선표'); tapSub(f, '시외'); } catch(e){}
+    });
+    setTimeout(function(){
+      ['f1', 'f2', 'f3', 'f4'].forEach(function(id){
+        var f = document.getElementById(id);
+        try { out.push(NAMES[id] + ' 버스(시외): ' + meas(f)); } catch(e){}
+      });
+      document.getElementById('out').textContent = out.join('\n');
+    }, 2500);
+  }, 2500);
 }
-setTimeout(measure, 7000);
-setTimeout(measure, 12000);
+setTimeout(run, 6000);
 </script>
 </body>
 </html>
