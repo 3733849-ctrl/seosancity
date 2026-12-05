@@ -544,6 +544,24 @@ main{padding:20px 0 46px}
 .count .where{color:var(--muted2)}
 .count b{color:var(--ink);font-weight:700;font-size:14.5px}
 .upd{font-size:11.5px;color:var(--muted2);white-space:nowrap}
+/* ── 버스 탭: 요약 숫자 자리에 오는 위치 허용 안내 ─────────────────
+   최종 업데이트는 오른쪽 한 줄에 두고, 안내 문구는 그 아래 전체 폭으로 내려
+   384px에서도 날짜와 겹치거나 단어 중간에서 끊기지 않게 한다. */
+.countbar.has-perm{flex-wrap:wrap;row-gap:5px;align-items:flex-start}
+.countbar.has-perm .upd{order:1;flex:1 1 100%;text-align:right;line-height:1.45}
+.countbar.has-perm .count{order:2;flex:1 1 100%;min-width:0}
+.count.perm{display:flex;align-items:flex-start;gap:7px;padding:7px 10px 8px;border:1px solid #cfe9db;border-radius:11px;
+  background:linear-gradient(180deg,#f2faf6,#f9fdfb);color:#1d5a41;font-size:11.7px;font-weight:650;line-height:1.62;
+  letter-spacing:-.015em;word-break:keep-all;box-shadow:0 1px 2px rgba(20,60,40,.05)}
+.count.perm .perm-i{flex:0 0 auto;font-style:normal;font-size:12px;line-height:1.5}
+.count.perm .perm-t{min-width:0}
+.count.perm b{font-size:inherit;font-weight:800;color:#0f5138}
+.count.perm.is-denied{border-color:#ecdfc6;background:linear-gradient(180deg,#fdf9ef,#fffdf7);color:#6b5626}
+.count.perm.is-denied b{color:#57430f}
+.perm-a{margin:0;padding:0;border:0;background:none;color:#1d6e4d;font:inherit;font-weight:800;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.count.perm.is-denied .perm-a{color:#7a5a12}
+.perm-a:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
 
 .grp{display:flex;align-items:center;gap:9px;margin:26px 0 12px;font-size:14.5px;font-weight:750;letter-spacing:-.025em;color:var(--ink)}
 .grp:first-of-type{margin-top:14px}
@@ -915,11 +933,6 @@ button.ndir-nm::after{content:"\1F4CD";margin-left:3px;font-size:9.5px;vertical-
 .sm-links a.kakao{background:#fee500;border-color:#efd900;color:#3b2f00}
 .sm-links a.naver{background:#03c75a;border-color:#03c75a;color:#fff}
 .sm-mapmsg{margin:0;padding:16px;font-size:12px;line-height:1.6;color:var(--muted)}
-.nstop-guide{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 1px 8px;padding:6px 9px;
-  border-radius:9px;background:#fff8ea;border:1px solid #f0e2c4;font-size:11.4px;line-height:1.55;
-  color:#7a5a12;word-break:keep-all}
-.nstop-guide button{flex:0 0 auto;padding:3px 9px;border:1px solid #e3c98f;border-radius:999px;background:#fff;
-  color:#7a5a12;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
 
 /* ── 시간표 행 별표 · 즐겨찾기 색 (성연 페이지와 동일) ─────────── */
 .snfav{display:inline-flex;align-items:center;justify-content:center;width:15px;height:17px;margin-right:2px;
@@ -2103,7 +2116,6 @@ function busCount(sub){
 function renderBus(){ if (state.sub === 'inter') renderInter(); else renderCity(); }
 
 function renderCity(){
-  el.count.innerHTML = `<b>${BUS.city_to.length + BUS.city_back.length}</b>편 <span class="where">예천주공·호수공원</span> · <b>${BUS.medical.length}</b>편 <span class="where">서산의료원 출발</span>`;
   el.list.innerHTML = nsShell()
     + busCard('예천주공·호수공원 방면', (BUS.city_to.length + BUS.city_back.length) + '편',
       `<div class="xtables bcols">
@@ -2315,6 +2327,12 @@ if (geobtn) geobtn.addEventListener('click', () => {
 
 
 function render(){
+  /* 버스 탭 하단 요약 숫자 대신 위치 허용 안내가 들어가므로, 그 탭에서만 안내 배치를 쓴다 */
+  const cb = document.querySelector('.countbar');
+  if (cb){
+    if (state.tier === 'bus' && state.sub !== 'inter' && state.sub !== 'favbus') cb.dataset.bus = '1';
+    else { delete cb.dataset.bus; cb.classList.remove('has-perm'); }
+  }
   if (state.tier === 'fav') renderFav();
   else if (state.tier === 'bus') renderBus();
   else if (state.tier === 'events') renderEvents();
@@ -2828,7 +2846,8 @@ const NSTOP = {
   busy: false, timer: null, at: null, note: '', auto: false, autoTried: false,
   pickKey: 'seosancity_stop_sel',   /* 마지막으로 고른 정류장 */
   mode: 'idle',                     /* idle | near(내 위치) | stop(고른 정류장) */
-  sel: null, denied: false, all: null
+  sel: null, denied: false, all: null,
+  perm: 'unknown'                   /* unknown | prompt | granted | denied | fail — 버스 탭 위치 허용 안내 */
 };
 const NS_DEF = { lat: 36.7845, lng: 126.4503 };   /* 서산 시내 중심(예천동) — 위치를 못 받을 때 */
 const NS_CITY = '34050';                          /* 서산시 TAGO cityCode — 도착정보·정류장 호출에 항상 붙인다 */
@@ -3054,7 +3073,7 @@ function nsDeniedStart(){
     navigator.permissions.query({ name:'geolocation' }).then(p => {
       if (p.state !== 'denied') return;
       NSTOP.denied = true;
-      nstopNearby(NS_DEF.lat, NS_DEF.lng, true, '위치 권한이 차단되어 ' + NS_DEF_LABEL + ' 기준으로 보여드립니다.');
+      nstopNearby(NS_DEF.lat, NS_DEF.lng, true, NS_DEF_LABEL + ' 기준으로 보여드립니다.');
     }).catch(() => {});
   } catch(e){}
 }
@@ -3074,6 +3093,7 @@ function nsAutoStart(){
     try { p = navigator.permissions.query({ name:'geolocation' }); } catch(e){ p = null; }
     if (p && p.then){
       p.then(st => {
+        if (st) nsPermSet(st.state === 'granted' ? 'granted' : st.state === 'denied' ? 'denied' : 'prompt');
         if (st && st.state === 'denied'){ NSTOP.denied = true; nsDeniedStart(); }
         else go();
       }).catch(go);
@@ -3090,19 +3110,74 @@ function nsAutoLocate(){
   navigator.geolocation.getCurrentPosition(p => {
     if (btn) btn.disabled = false;
     NSTOP.denied = false;
+    nsPermSet('granted');
     nsSavePick(null);
     nstopNearby(p.coords.latitude, p.coords.longitude, false);
   }, err => {
     if (btn) btn.disabled = false;
     const c = err && err.code;
     NSTOP.denied = (c === 1);
-    const msg = c === 1 ? '위치 권한이 차단되어 ' + NS_DEF_LABEL + ' 기준으로 보여드립니다.'
+    nsPermSet(c === 1 ? 'denied' : 'fail');
+    const msg = c === 1 ? NS_DEF_LABEL + ' 기준으로 보여드립니다.'
       : c === 3 ? '위치 확인이 늦어져 ' + NS_DEF_LABEL + ' 기준으로 보여드립니다.'
       : '위치를 확인하지 못해 ' + NS_DEF_LABEL + ' 기준으로 보여드립니다.';
     const sv = nsSaved();
     if (sv) nstopNearby(sv.lat, sv.lng, true, msg);
     else nstopNearby(NS_DEF.lat, NS_DEF.lng, false, msg);
   }, { enableHighAccuracy:true, timeout:8000, maximumAge:60000 });
+}
+/* 버스 탭 상단(요약 숫자가 있던 자리)의 위치 허용 부연설명.
+   · prompt/요청 중: 왜 위치가 필요한지, 한 번만 허용하면 된다는 안내
+   · granted + 조회 성공: 안내를 지워 정류장·도착 카드가 바로 보이게
+   · denied/실패: 주소창 자물쇠 → 사이트 설정 → 위치 '허용' 안내 (경고색·팝업 없이) */
+function nsPermPaint(){
+  const box = document.getElementById('count');
+  const cb = document.querySelector('.countbar');
+  if (!box || !cb) return;
+  if (!cb.dataset.bus){ cb.classList.remove('has-perm'); return; }
+  const st = NSTOP.perm;
+  if (st === 'granted' || st === 'unknown'){
+    cb.classList.remove('has-perm');
+    box.className = 'count';
+    box.innerHTML = '';
+    return;
+  }
+  cb.classList.add('has-perm');
+  if (st === 'denied'){
+    box.className = 'count perm is-denied';
+    box.innerHTML = '<i class="perm-i" aria-hidden="true">\uD83D\uDD12</i>'
+      + '<span class="perm-t"><b>위치 권한이 꺼져 있어요.</b> 주소창 옆 자물쇠(사이트 설정) → 위치를 \'허용\'으로 켜 주시면 가까운 정류장이 바로 떠요.</span>';
+    return;
+  }
+  if (st === 'fail'){
+    box.className = 'count perm is-denied';
+    box.innerHTML = '<i class="perm-i" aria-hidden="true">\uD83D\uDCCD</i>'
+      + '<span class="perm-t">위치를 확인하지 못했어요. 잠시 뒤 <button type="button" class="perm-a" data-ns-retry>다시 확인</button>을 눌러 주세요.</span>';
+    return;
+  }
+  box.className = 'count perm';
+  box.innerHTML = '<i class="perm-i" aria-hidden="true">\uD83D\uDCCD</i>'
+    + '<span class="perm-t">내 주변 정류장과 실시간 버스를 바로 보여드리려면 <b>위치 허용</b>이 필요해요. 처음 한 번만 허용해 두시면 다음부터는 바로 뜹니다!</span>';
+}
+function nsPermSet(st){
+  if (!st || NSTOP.perm === st){ nsPermPaint(); return; }
+  NSTOP.perm = st;
+  nsPermPaint();
+}
+/* 권한 상태를 읽어 안내를 맞춘다. 허용/차단이 바뀌면(사이트 설정에서 바꾸는 경우) 바로 따라간다. */
+function nsPermSync(){
+  if (!navigator.permissions || !navigator.permissions.query) return;
+  try {
+    navigator.permissions.query({ name:'geolocation' }).then(p => {
+      const apply = () => {
+        const s = p.state === 'granted' ? 'granted' : p.state === 'denied' ? 'denied' : 'prompt';
+        if (NSTOP.perm === 'fail' && s === 'prompt') return;   /* 확인 실패 안내는 그대로 둔다 */
+        nsPermSet(s);
+      };
+      apply();
+      p.onchange = apply;
+    }).catch(() => {});
+  } catch(e){}
 }
 function nsShell(){
   return '<section class="nstop" id="nstop" aria-labelledby="nstopT">'
@@ -3201,9 +3276,6 @@ function nstopPaint(){
   const chips = NSTOP.mode === 'near'
     ? '<div class="nstop-chips" role="group" aria-label="가까운 정류장">' + NSTOP.groups.map(nsChip).join('') + '</div>'
     : '';
-  const guide = NSTOP.denied
-    ? '<p class="nstop-guide"><span>🔒 위치 차단 시: 주소창 자물쇠/설정 → 위치 허용</span>'
-      + '<button type="button" data-ns-retry>위치 다시 확인</button></p>' : '';
   const selLine = (NSTOP.mode === 'stop' && NSTOP.sel)
     ? '<p class="nstop-sel">고른 정류장 '
       + '<button type="button" class="ns-nm" data-stop-map data-nm="' + nsEsc(NSTOP.sel.nm || NSTOP.sel.label)
@@ -3214,7 +3286,7 @@ function nstopPaint(){
   const cards = NSTOP.dirs.length
     ? '<div class="nstop-grid">' + NSTOP.dirs.map(d => nsCard(d, g)).join('') + '</div>'
     : '<p class="nstop-wait">도착 정보를 확인하는 중…</p>';
-  box.innerHTML = guide + note + selLine + chips + cards;
+  box.innerHTML = note + selLine + chips + cards;
   nsHubState();
   const at = document.getElementById('nstopAt');
   if (at) at.textContent = NSTOP.at || '—';
@@ -3222,7 +3294,7 @@ function nstopPaint(){
   const gpsOnly = any && !NSTOP.dirs.some(d => d.res && d.res.items.some(x => x.src === 'bis'));
   if (!NSTOP.dirs.length) nsBar('도착 정보를 확인하는 중…', true);
   else if (any) nsBar(gpsOnly ? '실시간 GPS로 계산한 도착 순서' : '도착정보 연동 중', false);
-  else nsBar('실시간 도착정보 없음 · 노선만 표시', true);
+  else nsBar('도착정보 없음 · 노선만 표시', true);
 }
 /* 내 위치 → 가까운 정류장 묶음(같은 이름 = 상행·하행) */
 function nstopNearby(lat, lng, silent, note){
@@ -3372,12 +3444,14 @@ function nstopLocate(){
   navigator.geolocation.getCurrentPosition(p => {
     if (btn) btn.disabled = false;
     NSTOP.denied = false;
+    nsPermSet('granted');
     nsSavePick(null);
     nstopNearby(p.coords.latitude, p.coords.longitude, false);
   }, err => {
     if (btn) btn.disabled = false;
     const c = err && err.code;
     NSTOP.denied = (c === 1);
+    nsPermSet(c === 1 ? 'denied' : 'fail');
     const msg = c === 1 ? NS_DEF_LABEL + ' 기준으로 보여드립니다.'
       : c === 3 ? '위치 확인 시간이 초과됐습니다 · ' + NS_DEF_LABEL + ' 기준으로 보여드립니다.'
       : '위치를 확인하지 못해 ' + NS_DEF_LABEL + ' 기준으로 보여드립니다.';
@@ -3464,6 +3538,18 @@ function nstopBind(){
       nsSearchClose();
     });
   }
+  const permBox = document.getElementById('count');
+  if (permBox && !permBox.dataset.nsPermBound){
+    permBox.dataset.nsPermBound = '1';
+    permBox.addEventListener('click', e => {
+      if (!e.target.closest('[data-ns-retry]')) return;
+      NSTOP.denied = false;
+      nsPermSet('prompt');
+      nstopLocate();
+    });
+  }
+  nsPermPaint();
+  nsPermSync();
   if (NSTOP.groups.length) nstopPaint();
   else {
     const p = nsSavedPick();
